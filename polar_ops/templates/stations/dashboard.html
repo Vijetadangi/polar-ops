@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}POLAR OPS Command Center | Indian Antarctic Research Stations{% endblock %}
+
+{% block content %}
+{% if not station %}
+  <div class="card">
+    <h1>No Station Assigned</h1>
+    <p>No active Antarctic station is currently assigned or configured.</p>
+  </div>
+{% else %}
+
+<div class="page-header">
+  <div>
+    <h1>POLAR OPS — Command Center · {{ station.name }} ({{ station.code }})</h1>
+    <p class="page-subtitle">
+      {{ station.region }} · {{ station.coordinates }} · Updated {{ station.updated_at|date:"Y-m-d H:i" }} {{ active_timezone }}
+    </p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'stations:station_map' %}" class="btn btn-secondary">Antarctic Map</a>
+    <a href="{% url 'reports:analytics' %}" class="btn btn-secondary">Analytics &amp; Diagrams</a>
+    <a href="{% url 'stations:assistant' %}" class="btn btn-secondary">AI Assistant</a>
+    {% if 'manage_tasks' in user_caps or 'submit_requests' in user_caps %}
+      <a href="{% url 'operations:task_create' %}" class="btn btn-primary">+ New Task / Request</a>
+    {% endif %}
+    {% if 'submit_incidents' in user_caps %}
+      <a href="{% url 'incidents:incident_create' %}" class="btn btn-danger">Report Incident</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if critical_incidents %}
+<div class="alert alert-danger" role="alert">
+  <strong>Active High/Critical Incident Alert:</strong>
+  {% for inc in critical_incidents %}
+    <a href="{% url 'incidents:incident_detail' inc.pk %}" style="color:#991b1b; text-decoration:underline; margin-right:10px;">
+      {{ inc.tracking_id }} ({{ inc.severity }} - {{ inc.get_status_display }})
+    </a>
+  {% endfor %}
+  <div style="font-size:12px; margin-top:4px;">Digital alerts supplement coordination and never replace official NCPOR emergency protocols.</div>
+</div>
+{% endif %}
+
+{% if weather_outage %}
+<div class="alert alert-warning" role="status">
+  <strong>External Weather Provider Unavailable:</strong> Automated weather feed is currently unreachable. Core manual station workflows remain fully operational.
+</div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-ok">
+    <div class="kpi-head">
+      <div class="kpi-label">Stations · Status</div>
+      <span class="kpi-icon">ST</span>
+    </div>
+    <div class="kpi-value">{{ accessible_count|stringformat:"02d" }} · {{ station.name }}</div>
+    <div class="kpi-meta">
+      <span class="badge {% if station.status == 'ONLINE' %}badge-ok{% elif station.status == 'LIMITED' or station.status == 'MAINTENANCE' %}badge-warn{% else %}badge-danger{% endif %}">
+        {{ station.get_status_display }}
+      </span>
+      · {{ station.comms_status }}
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-head">
+      <div class="kpi-label">Expedition Personnel</div>
+      <span class="kpi-icon">PR</span>
+    </div>
+    <div class="kpi-value">{{ roster_total|stringformat:"02d" }} <span style="font-size:13px; font-weight:500;">On Roster</span></div>
+    <div class="kpi-meta">{{ checked_in_count }} on duty / checked-in · <a href="{% url 'personnel:roster_list' %}">View Roster</a></div>
+  </div>
+
+  <div class="kpi-card {% if overdue_tasks_count %}kpi-warn{% endif %}">
+    <div class="kpi-head">
+      <div class="kpi-label">Pending Tasks</div>
+      <span class="kpi-icon">TK</span>
+    </div>
+    <div class="kpi-value">
+      {{ open_tasks_count|stringformat:"02d" }}
+      {% if overdue_tasks_count %}
+        <span class="badge badge-danger">{{ overdue_tasks_count }} Overdue</span>
+      {% endif %}
+    </div>
+    <div class="kpi-meta">{{ degraded_assets_count }} degraded assets · <a href="{% url 'operations:task_list' %}">Task Board</a></div>
+  </div>
+
+  <div class="kpi-card {% if active_incidents_count %}kpi-danger{% endif %}">
+    <div class="kpi-head">
+      <div class="kpi-label">Critical Alerts &amp; Fuel</div>
+      <span class="kpi-icon">AL</span>
+    </div>
+    <div class="kpi-value">{{ active_incidents_count|stringformat:"02d" }} <span style="font-size:13px; font-weight:500;">Active Incidents</span></div>
+    <div class="kpi-meta">
+      {% if fuel_days_remaining %}
+        <span class="badge {% if fuel_days_remaining < 30 %}badge-danger{% else %}badge-ok{% endif %}">Fuel: ~{{ fuel_days_remaining }}d left</span>
+      {% endif %}
+      {% if low_stock_count %}
+        <span class="badge badge-warn">{{ low_stock_count }} Low Stock</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Live Environmental & Power Monitoring Area Charts -->
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">
+      <span>Environmental Monitoring (Temperature / Telemetry)</span>
+      <a href="{% url 'telemetry:telemetry_list' %}" class="btn btn-secondary btn-sm">IoT &amp; Sensors</a>
+    </div>
+
+    {% if latest_reading %}
+      <div style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+        <strong>Latest: {{ latest_reading.get_metric_display }} = {{ latest_reading.value }} {{ latest_reading.unit }}</strong>
+        {% if latest_reading.is_sample %}<span class="badge badge-sample">SAMPLE DATA (NON-LIVE)</span>{% endif %}
+        {% if latest_reading.is_stale %}<span class="badge badge-danger">STALE DATA</span>{% endif %}
+        {% if latest_reading.is_out_of_range %}<span class="badge badge-danger">OUT OF RANGE</span>{% endif %}
+      </div>
+    {% endif %}
+
+    {% if svg_trend.points %}
+      <svg viewBox="0 0 360 120" style="width:100%; max-height:155px; background:#f7fbff; border:1px solid var(--polar-border); border-radius:8px;" aria-label="Environmental telemetry trend chart">
+        <defs>
+          <linearGradient id="tempAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="{{ svg_trend.color }}" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="{{ svg_trend.color }}" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <line x1="16" y1="28" x2="344" y2="28" stroke="#dce7f2" stroke-dasharray="3 3"/>
+        <line x1="16" y1="58" x2="344" y2="58" stroke="#dce7f2" stroke-dasharray="3 3"/>
+        <line x1="16" y1="88" x2="344" y2="88" stroke="#dce7f2" stroke-dasharray="3 3"/>
+        <polygon fill="url(#tempAreaGrad)" points="16,105 {{ svg_trend.points }} 344,105" />
+        <polyline fill="none" stroke="{{ svg_trend.color }}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ svg_trend.points }}" />
+        {% for d in svg_trend.dots %}
+          <circle cx="{{ d.x }}" cy="{{ d.y }}" r="3.8" fill="#fff" stroke="{{ svg_trend.color }}" stroke-width="2"><title>{{ d.label }}: {{ d.val }}</title></circle>
+        {% endfor %}
+      </svg>
+      <div class="page-subtitle" style="margin-top:6px;">
+        Range: {{ svg_trend.min_val }} to {{ svg_trend.max_val }} · Illustrative simulated/station data only (not live Antarctic measurements)
+      </div>
+    {% else %}
+      <p class="page-subtitle">Insufficient temperature readings to plot trend.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Power Consumption &amp; AI Predictive Health</span>
+      <a href="{% url 'assets:predictive_list' %}" class="btn btn-secondary btn-sm">AI PdM Review</a>
+    </div>
+
+    {% if power_trend.points %}
+      <svg viewBox="0 0 360 120" style="width:100%; max-height:130px; background:#f5fdf9; border:1px solid #bbf7d0; border-radius:8px;" aria-label="Power consumption chart">
+        <defs>
+          <linearGradient id="pwrAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="{{ power_trend.color }}" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="{{ power_trend.color }}" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <line x1="16" y1="30" x2="344" y2="30" stroke="#dcfce7" stroke-dasharray="3 3"/>
+        <line x1="16" y1="65" x2="344" y2="65" stroke="#dcfce7" stroke-dasharray="3 3"/>
+        <polygon fill="url(#pwrAreaGrad)" points="16,105 {{ power_trend.points }} 344,105" />
+        <polyline fill="none" stroke="{{ power_trend.color }}" stroke-width="2.5" stroke-linecap="round" points="{{ power_trend.points }}" />
+        {% for d in power_trend.dots %}
+          <circle cx="{{ d.x }}" cy="{{ d.y }}" r="3.5" fill="#fff" stroke="{{ power_trend.color }}" stroke-width="2"><title>{{ d.label }}: {{ d.val }} kW</title></circle>
+        {% endfor %}
+      </svg>
+      <div class="page-subtitle" style="margin:6px 0 10px;">Generator Power Load (kW): {{ power_trend.min_val }} – {{ power_trend.max_val }} kW (sample data)</div>
+    {% endif %}
+
+    {% if open_predictive_alerts %}
+      <div style="font-size:12.5px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px 12px;">
+        <strong style="color:var(--polar-warn);">AI Maintenance Recommendations ({{ open_predictive_alerts|length }}):</strong>
+        <ul style="margin:6px 0 0; padding-left:18px;">
+          {% for pa in open_predictive_alerts %}
+          <li style="margin-bottom:4px;">
+            <a href="{% url 'assets:predictive_list' %}"><strong>{{ pa.asset.asset_tag }}</strong></a>
+            <span class="badge badge-warn">{{ pa.risk_score }}% Risk</span> — {{ pa.recommended_action }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      <div class="page-subtitle">No open predictive maintenance warnings for {{ station.name }}.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Quick Station Subsystem Status Strip -->
+<div class="three-col">
+  <div class="card" style="margin-bottom:0;">
+    <div class="card-title"><span>Fuel &amp; Resupply Readiness</span><a href="{% url 'inventory:item_list' %}" class="btn btn-secondary btn-sm">Inventory</a></div>
+    {% if primary_fuel %}
+      <div style="font-size:20px; font-weight:800; color:var(--polar-navy);">{{ primary_fuel.balance }} {{ primary_fuel.unit }}</div>
+      <div class="page-subtitle" style="margin-bottom:8px;">{{ primary_fuel.name }} · ~{{ fuel_days_remaining|default:"—" }} days autonomy</div>
+      <div class="meter-track"><div class="meter-fill" style="width:76%; background:#059669;"></div></div>
+    {% else %}
+      <p class="page-subtitle">No fuel items configured.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-bottom:0;">
+    <div class="card-title"><span>Offline Sync &amp; Connectivity</span><a href="{% url 'telemetry:sync_queue' %}" class="btn btn-secondary btn-sm">Sync Queue</a></div>
+    <div style="font-size:20px; font-weight:800; color:var(--polar-navy);">{{ pending_sync_count }} Pending</div>
+    <div class="page-subtitle" style="margin-bottom:8px;">{{ station.comms_status }}</div>
+    <div class="meter-track"><div class="meter-fill" style="width:{% if pending_sync_count %}65%{% else %}100%{% endif %}; background:#0284c7;"></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:0;">
+    <div class="card-title"><span>Power &amp; Utility Grid</span><a href="{% url 'assets:asset_list' %}" class="btn btn-secondary btn-sm">Assets</a></div>
+    <div style="font-size:15px; font-weight:700; color:var(--polar-navy); margin-bottom:4px;">{{ station.power_status }}</div>
+    <div class="page-subtitle" style="margin-bottom:8px;">{{ degraded_assets_count }} degraded / maintenance equipment item(s)</div>
+    <div class="meter-track"><div class="meter-fill" style="width:{% if degraded_assets_count %}72%{% else %}100%{% endif %}; background:{% if degraded_assets_count %}#d97706{% else %}#059669{% endif %};"></div></div>
+  </div>
+</div>
+
+<!-- Polar Astronomy & EVA Wind-Chill Readiness Card -->
+<div class="card" style="margin-top:18px; border-left:4px solid #0284c7;">
+  <div class="card-title">
+    <span>Antarctic Solar Window &amp; EVA Wind-Chill Readiness</span>
+    <a href="{% url 'stations:api_docs' %}" class="btn btn-secondary btn-sm">REST API &amp; WS</a>
+  </div>
+  <div class="three-col" style="margin-bottom:0;">
+    <div>
+      <div class="kpi-label">Solar Daylight Regime</div>
+      <div style="font-size:17px; font-weight:700; color:var(--polar-navy); margin:4px 0;">{{ solar_window.regime }}</div>
+      <div class="page-subtitle">Solar Noon Elev: {{ solar_window.noon_elevation_deg }}° · Declination: {{ solar_window.declination_deg }}°</div>
+    </div>
+    <div>
+      <div class="kpi-label">Estimated Solar PV Window</div>
+      <div style="font-size:17px; font-weight:700; color:var(--polar-navy); margin:4px 0;">{{ solar_window.solar_pv_pct }}% Auxiliary Capacity</div>
+      <div class="meter-track"><div class="meter-fill" style="width:{{ solar_window.solar_pv_pct }}%; background:#f59e0b;"></div></div>
+    </div>
+    <div>
+      <div class="kpi-label">EVA Wind-Chill Index</div>
+      <div style="font-size:17px; font-weight:700; color:var(--polar-navy); margin:4px 0;">
+        {% if wind_chill.wind_chill_c != None %}{{ wind_chill.wind_chill_c }} °C{% else %}N/A{% endif %}
+        <span class="badge {{ wind_chill.badge_class }}">{{ wind_chill.eva_status }}</span>
+      </div>
+      <div class="page-subtitle">{{ wind_chill.advisory }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="two-col" style="margin-top:18px;">
+  <div class="card">
+    <div class="card-title">
+      <span>Priority &amp; Due Tasks</span>
+      <a href="{% url 'operations:task_list' %}" class="btn btn-secondary btn-sm">All Tasks</a>
+    </div>
+    <div class="table-wrap" data-no-search="1">
+      <table>
+        <thead>
+          <tr><th>Task</th><th>Priority</th><th>Status</th><th>Due</th></tr>
+        </thead>
+        <tbody>
+          {% for t in recent_tasks %}
+          <tr>
+            <td><a href="{% url 'operations:task_detail' t.pk %}">{{ t.title }}</a></td>
+            <td><span class="badge {% if t.priority == 'CRITICAL' or t.priority == 'HIGH' %}badge-danger{% else %}badge-neutral{% endif %}">{{ t.priority }}</span></td>
+            <td>{{ t.get_status_display }}</td>
+            <td>
+              {{ t.due_date|default:"—" }}
+              {% if t.is_overdue %}<span class="badge badge-danger">Overdue</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">No open tasks.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Recent Station Activity</span>
+      {% if 'view_audit' in user_caps %}
+        <a href="{% url 'reports:audit_log' %}" class="btn btn-secondary btn-sm">Audit Log</a>
+      {% endif %}
+    </div>
+    <ul style="margin:0; padding-left:18px;">
+      {% for ev in recent_activity %}
+      <li style="margin-bottom:8px;">
+        <div>{{ ev.summary }}</div>
+        <div class="page-subtitle">{{ ev.actor_username|default:"system" }} · {{ ev.created_at|date:"Y-m-d H:i" }} {{ active_timezone }}</div>
+      </li>
+      {% empty %}
+      <li class="page-subtitle">No recent activity logged for this station.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}

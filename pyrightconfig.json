@@ -1,0 +1,11 @@
+{
+  "include": [
+    "polar_ops"
+  ],
+  "extraPaths": [
+    "polar_ops",
+    "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages"
+  ],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic"
+}

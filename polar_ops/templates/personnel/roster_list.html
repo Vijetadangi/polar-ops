@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Personnel Roster | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Expedition Personnel Roster</h1>
+    <p class="page-subtitle">Fictional academic demonstration records scoped by station.</p>
+  </div>
+  {% if 'manage_personnel' in user_caps %}
+  <div class="header-actions">
+    <a href="{% url 'personnel:personnel_create' %}" class="btn btn-primary">+ Add Personnel</a>
+    <a href="{% url 'personnel:duty_list' %}" class="btn btn-secondary">Duty Assignments</a>
+  </div>
+  {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label for="status">Roster Status</label>
+    <select id="status" name="status" class="form-control">
+      <option value="">Active Only</option>
+      <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Deactivated</option>
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Records</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Apply</button>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Expedition Code</th>
+          <th>Full Name</th>
+          <th>Station</th>
+          <th>Role Title</th>
+          <th>Duty Period</th>
+          <th>Shift Status</th>
+          <th>Availability</th>
+          <th>Active</th>
+          {% if 'manage_personnel' in user_caps %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in personnel_list %}
+        <tr>
+          <td><code>{{ p.expedition_code }}</code></td>
+          <td><strong>{{ p.full_name }}</strong><div class="page-subtitle">{{ p.contact_info }}</div></td>
+          <td>{{ p.station.code }}</td>
+          <td>{{ p.role_title }}</td>
+          <td>{{ p.duty_period }}</td>
+          <td><span class="badge badge-neutral">{{ p.get_shift_status_display }}</span></td>
+          <td>{{ p.get_availability_display }}</td>
+          <td>
+            <span class="badge {% if p.is_active %}badge-ok{% else %}badge-danger{% endif %}">
+              {% if p.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+          </td>
+          {% if 'manage_personnel' in user_caps %}
+          <td style="white-space:nowrap;">
+            <a href="{% url 'personnel:personnel_edit' p.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+            <form method="post" action="{% url 'personnel:personnel_toggle_active' p.pk %}" style="display:inline;" data-confirm="Confirm toggling active status for {{ p.full_name }}?">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">{% if p.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="9">No personnel records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

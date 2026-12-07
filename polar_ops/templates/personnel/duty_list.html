@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Duty Assignments | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Duty &amp; Shift Assignments</h1>
+    <p class="page-subtitle">Scheduled station watches and shift logs.</p>
+  </div>
+  {% if 'manage_personnel' in user_caps %}
+  <div class="header-actions">
+    <a href="{% url 'personnel:duty_create' %}" class="btn btn-primary">+ Assign Duty Shift</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Station</th><th>Personnel</th><th>Shift</th><th>Window</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        {% for d in assignments %}
+        <tr>
+          <td>{{ d.shift_date }}</td>
+          <td>{{ d.station.code }}</td>
+          <td>{{ d.personnel.full_name }}</td>
+          <td><strong>{{ d.shift_name }}</strong></td>
+          <td>{{ d.start_time }} – {{ d.end_time }}</td>
+          <td>{{ d.notes|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No duty assignments recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

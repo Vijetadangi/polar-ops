@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Upload Document | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Upload Approved Document</h1></div>
+  <div class="header-actions"><a href="{% url 'documents:document_list' %}" class="btn btn-secondary">Back</a></div>
+</div>
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="btn btn-primary">Upload Document</button>
+  </form>
+</div>
+{% endblock %}

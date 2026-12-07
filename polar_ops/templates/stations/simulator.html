@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Digital Twin Expedition Simulator | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Digital Twin — Expedition &amp; Resupply Stress Simulator</h1>
+    <p class="page-subtitle">Run "What-If" cold-snap, generator derating, and resupply-delay simulations backed by {{ station.name|default:"station" }}'s real inventory &amp; telemetry baseline.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'stations:dashboard' %}" class="btn btn-secondary">Back to Command Center</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Scenario Controls</div>
+  <form method="get" class="form-grid">
+    <div class="form-group">
+      <label for="sim-temp">Ambient Temperature (°C): <strong id="lbl-temp">{{ sim_temp }}</strong>°C</label>
+      <input id="sim-temp" type="range" name="temp" min="-65" max="0" step="1" value="{{ sim_temp }}" oninput="document.getElementById('lbl-temp').textContent=this.value" style="width:100%;">
+    </div>
+    <div class="form-group">
+      <label for="sim-wind">Katabatic Wind Speed (km/h): <strong id="lbl-wind">{{ sim_wind }}</strong> km/h</label>
+      <input id="sim-wind" type="range" name="wind" min="0" max="160" step="2" value="{{ sim_wind }}" oninput="document.getElementById('lbl-wind').textContent=this.value" style="width:100%;">
+    </div>
+    <div class="form-group">
+      <label for="sim-delay">Resupply Ship/Flight Delay (Days): <strong id="lbl-delay">{{ resupply_delay }}</strong>d</label>
+      <input id="sim-delay" type="range" name="delay" min="0" max="150" step="5" value="{{ resupply_delay }}" oninput="document.getElementById('lbl-delay').textContent=this.value" style="width:100%;">
+    </div>
+    <div class="form-group">
+      <label for="sim-outage">Generator Capacity Loss (%): <strong id="lbl-outage">{{ gen_outage_pct }}</strong>%</label>
+      <input id="sim-outage" type="range" name="outage" min="0" max="100" step="10" value="{{ gen_outage_pct }}" oninput="document.getElementById('lbl-outage').textContent=this.value" style="width:100%;">
+    </div>
+    <div class="form-group form-group-full">
+      <button type="submit" class="btn btn-primary">Run Simulation Scenario</button>
+    </div>
+  </form>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card {% if resupply_margin_days < 15 %}kpi-danger{% else %}kpi-ok{% endif %}">
+    <div class="kpi-label">Projected Fuel Autonomy</div>
+    <div class="kpi-value">{{ projected_days }} Days</div>
+    <div class="kpi-meta">Burn: {{ adjusted_daily_burn }} L/day · Exhaustion: {{ exhaustion_date|date:"Y-m-d" }}</div>
+  </div>
+  <div class="kpi-card {% if resupply_margin_days < 15 %}kpi-danger{% else %}kpi-ok{% endif %}">
+    <div class="kpi-label">Resupply Safety Buffer</div>
+    <div class="kpi-value">{{ resupply_margin_days }} Days</div>
+    <div class="kpi-meta">Against {{ resupply_delay }}-day resupply delay ({{ base_fuel_bal }} L on hand)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Battery Backup Autonomy</div>
+    <div class="kpi-value">{{ battery_hours }} Hours</div>
+    <div class="kpi-meta">Base charge {{ base_battery }}% · Solar PV {{ solar.solar_pv_pct }}%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Simulated Wind-Chill</div>
+    <div class="kpi-value">{{ wind_chill.wind_chill_c }} °C</div>
+    <div class="kpi-meta"><span class="badge {{ wind_chill.badge_class }}">{{ wind_chill.eva_status }}</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Automated Operational Advisories</div>
+  <ul style="margin:0; padding-left:20px;">
+    {% for rec in recommendations %}
+      <li style="margin-bottom:6px;">{{ rec }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

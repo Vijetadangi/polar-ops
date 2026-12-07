@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Create Task | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{% if is_request_only %}Submit Operational / Research Request{% else %}Create Operational / Maintenance Task{% endif %}</h1>
+  </div>
+  <div class="header-actions"><a href="{% url 'operations:task_list' %}" class="btn btn-secondary">Back to Tasks</a></div>
+</div>
+
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="btn btn-primary">Submit</button>
+  </form>
+</div>
+{% endblock %}

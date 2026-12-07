@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Report Incident | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Report Operational or Safety Incident</h1></div>
+  <div class="header-actions"><a href="{% url 'incidents:incident_list' %}" class="btn btn-secondary">Back</a></div>
+</div>
+
+<div class="alert alert-warning">
+  <strong>Emergency Protocol Notice:</strong> For immediate life-safety, fire, or medical emergencies, follow official NCPOR station protocols and radio/satellite emergency channels first.
+</div>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="btn btn-danger">Submit Incident Report</button>
+  </form>
+</div>
+{% endblock %}

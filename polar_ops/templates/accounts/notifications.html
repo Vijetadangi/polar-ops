@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Notifications | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Notification Centre</h1>
+    <p class="page-subtitle">Task assignments, stock threshold warnings, and incident escalations.</p>
+  </div>
+  <div class="header-actions">
+    <form method="post" action="{% url 'accounts:notifications_read_all' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary">Mark All Read</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Level</th>
+          <th>Title &amp; Message</th>
+          <th>Station</th>
+          <th>Delivery</th>
+          <th>Timestamp ({{ active_timezone }})</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for n in notifications %}
+        <tr {% if not n.is_read %}style="background:#f8fbff; font-weight:600;"{% endif %}>
+          <td>
+            <span class="badge {% if n.level == 'CRITICAL' %}badge-danger{% elif n.level == 'WARNING' %}badge-warn{% else %}badge-neutral{% endif %}">
+              {{ n.level }}
+            </span>
+          </td>
+          <td>
+            <div>{{ n.title }}</div>
+            <div class="page-subtitle" style="font-weight:400;">{{ n.message }}</div>
+          </td>
+          <td>{{ n.station.code|default:"Global" }}</td>
+          <td><span class="badge badge-ok">{{ n.get_delivery_status_display }}</span></td>
+          <td>{{ n.created_at|date:"Y-m-d H:i" }}</td>
+          <td>
+            <form method="post" action="{% url 'accounts:notification_read' n.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">
+                {% if n.link_url %}Open{% else %}Mark Read{% endif %}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No notifications recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

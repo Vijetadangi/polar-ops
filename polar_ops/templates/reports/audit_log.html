@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Audit Log | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Immutable Audit Trail</h1>
+    <p class="page-subtitle">Searchable record of authentication, RBAC denials, task updates, stock movements, incidents, and exports (FR-13).</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label for="actor">Actor</label>
+    <input id="actor" type="text" name="actor" value="{{ actor_filter }}" class="form-control" placeholder="Username">
+  </div>
+  <div class="form-group">
+    <label for="action">Action</label>
+    <input id="action" type="text" name="action" value="{{ action_filter }}" class="form-control" placeholder="e.g., INVENTORY">
+  </div>
+  <div class="form-group">
+    <label for="object_type">Entity</label>
+    <input id="object_type" type="text" name="object_type" value="{{ object_type }}" class="form-control" placeholder="Task, Incident...">
+  </div>
+  <div class="form-group">
+    <label for="station">Station</label>
+    <select id="station" name="station" class="form-control">
+      <option value="">All Accessible</option>
+      {% for st in stations %}
+        <option value="{{ st.id }}" {% if station_id == st.id|stringformat:"s" %}selected{% endif %}>{{ st.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Search</button>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Timestamp ({{ active_timezone }})</th><th>Actor</th><th>Action</th><th>Entity</th><th>Station</th><th>Summary</th></tr></thead>
+      <tbody>
+        {% for ev in events %}
+        <tr>
+          <td>{{ ev.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td><strong>{{ ev.actor_username|default:"system" }}</strong></td>
+          <td><code>{{ ev.action }}</code></td>
+          <td>{{ ev.object_type }}{% if ev.object_id %} #{{ ev.object_id }}{% endif %}</td>
+          <td>{{ ev.station.code|default:"Global" }}</td>
+          <td>{{ ev.summary }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No audit events match the filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+    <span class="page-subtitle">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} total events)</span>
+    <div style="display:flex; gap:6px;">
+      {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&actor={{ actor_filter }}&action={{ action_filter }}&object_type={{ object_type }}&station={{ station_id }}">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&actor={{ actor_filter }}&action={{ action_filter }}&object_type={{ object_type }}&station={{ station_id }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

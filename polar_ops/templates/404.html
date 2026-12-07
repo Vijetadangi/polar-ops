@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found (404) | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin-top:0; color:var(--polar-navy);">404 — Operational Resource Not Found</h1>
+  <p>The requested station page or operational record could not be located.</p>
+  <p style="margin-top:14px;">
+    <a href="{% url 'stations:dashboard' %}" class="btn btn-primary">Return to Command Center</a>
+  </p>
+</div>
+{% endblock %}

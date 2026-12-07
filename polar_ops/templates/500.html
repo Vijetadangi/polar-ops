@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Server Error (500) | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin-top:0; color:var(--polar-danger);">500 — Unexpected System Error</h1>
+  <p>An unexpected error occurred while processing your request. Core station operational records remain intact.</p>
+  <p class="page-subtitle">Emergency communications must always follow official NCPOR station protocols.</p>
+  <p style="margin-top:14px;">
+    <a href="{% url 'stations:dashboard' %}" class="btn btn-primary">Return to Command Center</a>
+  </p>
+</div>
+{% endblock %}

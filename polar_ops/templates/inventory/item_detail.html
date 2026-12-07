@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ item.item_code }} | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ item.item_code }} — {{ item.name }}</h1>
+    <p class="page-subtitle">{{ item.station.name }} · {{ item.get_category_display }} · Location: {{ item.location|default:"—" }}</p>
+  </div>
+  <div class="header-actions">
+    {% if 'manage_inventory' in user_caps %}
+      <a href="{% url 'inventory:item_edit' item.pk %}" class="btn btn-secondary">Edit Metadata</a>
+    {% endif %}
+    <a href="{% url 'inventory:item_list' %}" class="btn btn-secondary">Back to Inventory</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Current Balance</div>
+    <div class="kpi-value">{{ item.balance }} {{ item.unit }}</div>
+    <div class="kpi-meta">
+      {% if item.is_low_stock %}
+        <span class="badge badge-danger">AT OR BELOW THRESHOLD</span>
+      {% else %}
+        <span class="badge badge-ok">Above Threshold</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Minimum Threshold</div>
+    <div class="kpi-value">{{ item.minimum_threshold }} {{ item.unit }}</div>
+    <div class="kpi-meta">Last updated {{ item.updated_at|date:"Y-m-d H:i" }} {{ active_timezone }}</div>
+  </div>
+</div>
+
+{% if 'manage_inventory' in user_caps %}
+<div class="card">
+  <div class="card-title">Record Stock Movement</div>
+  <form method="post" action="{% url 'inventory:record_movement' item.pk %}">
+    {% csrf_token %}
+    {% with form=movement_form %}
+      {% include "includes/form_fields.html" %}
+    {% endwith %}
+    <button type="submit" class="btn btn-primary">Record Stock Movement</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-title">Stock Movement History</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Timestamp ({{ active_timezone }})</th><th>Type</th><th>Qty</th><th>Balance After</th><th>Actor</th><th>Reason</th></tr></thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr>
+          <td>{{ t.created_at|date:"Y-m-d H:i" }}</td>
+          <td><span class="badge badge-neutral">{{ t.get_movement_type_display }}</span></td>
+          <td>{{ t.quantity }} {{ item.unit }}</td>
+          <td><strong>{{ t.balance_after }} {{ item.unit }}</strong></td>
+          <td>{{ t.actor.username }}</td>
+          <td>{{ t.reason }}{% if t.reference_code %} ({{ t.reference_code }}){% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No stock movements recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

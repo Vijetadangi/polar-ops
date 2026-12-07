@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Equipment Register | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Station Equipment &amp; Asset Register</h1>
+    <p class="page-subtitle">Generators, satellite terminals, snow vehicles, heating plants, and lab instruments.</p>
+  </div>
+  {% if 'manage_assets' in user_caps %}
+  <div class="header-actions"><a href="{% url 'assets:asset_create' %}" class="btn btn-primary">+ Register Asset</a></div>
+  {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label for="category">Category</label>
+    <select id="category" name="category" class="form-control">
+      <option value="">All Categories</option>
+      {% for val, label in category_choices %}
+        <option value="{{ val }}" {% if selected_category == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="condition">Condition</label>
+    <select id="condition" name="condition" class="form-control">
+      <option value="">All Conditions</option>
+      {% for val, label in condition_choices %}
+        <option value="{{ val }}" {% if selected_condition == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Tag</th><th>Name</th><th>Station</th><th>Category</th><th>Condition</th><th>Location</th><th>Next Inspection</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for a in assets %}
+        <tr>
+          <td><code>{{ a.asset_tag }}</code></td>
+          <td><a href="{% url 'assets:asset_detail' a.pk %}"><strong>{{ a.name }}</strong></a></td>
+          <td>{{ a.station.code }}</td>
+          <td>{{ a.get_category_display }}</td>
+          <td>
+            <span class="badge {% if a.condition == 'OPERATIONAL' %}badge-ok{% elif a.condition == 'DEGRADED' %}badge-warn{% else %}badge-danger{% endif %}">
+              {{ a.get_condition_display }}
+            </span>
+          </td>
+          <td>{{ a.location|default:"—" }}</td>
+          <td>{{ a.next_inspection_due|default:"—" }}</td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'assets:asset_detail' a.pk %}" class="btn btn-secondary btn-sm">Details</a>
+            {% if 'inspect_assets' in user_caps %}
+              <a href="{% url 'assets:inspection_create' a.pk %}" class="btn btn-primary btn-sm">Inspect</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">No assets registered.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

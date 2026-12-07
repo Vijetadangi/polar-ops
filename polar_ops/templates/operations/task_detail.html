@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }} | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ task.title }}</h1>
+    <p class="page-subtitle">Station: {{ task.station.name }} · Created {{ task.created_at|date:"Y-m-d H:i" }} {{ active_timezone }}</p>
+  </div>
+  <div class="header-actions">
+    {% if 'manage_tasks' in user_caps or 'update_tasks' in user_caps %}
+      <a href="{% url 'operations:task_update' task.pk %}" class="btn btn-primary">Update Status / Notes</a>
+    {% endif %}
+    <a href="{% url 'operations:task_list' %}" class="btn btn-secondary">Back to Tasks</a>
+  </div>
+</div>
+
+<div class="card">
+  <table>
+    <tbody>
+      <tr><th style="width:200px;">Status</th><td><span class="badge badge-neutral">{{ task.get_status_display }}</span> {% if task.is_overdue %}<span class="badge badge-danger">OVERDUE</span>{% endif %}</td></tr>
+      <tr><th>Type / Priority</th><td>{{ task.get_task_type_display }} · {{ task.get_priority_display }}</td></tr>
+      <tr><th>Assigned To</th><td>{{ task.assigned_to|default:"Unassigned" }}</td></tr>
+      <tr><th>Linked Asset</th><td>{% if task.asset %}<a href="{% url 'assets:asset_detail' task.asset.pk %}">{{ task.asset }}</a>{% else %}—{% endif %}</td></tr>
+      <tr><th>Due Date</th><td>{{ task.due_date|default:"—" }}</td></tr>
+      <tr><th>Description</th><td>{{ task.description|default:"—"|linebreaksbr }}</td></tr>
+      <tr><th>Completion Notes</th><td>{{ task.completion_notes|default:"—"|linebreaksbr }}</td></tr>
+      <tr><th>Sync State</th><td><span class="badge badge-ok">{{ task.get_sync_status_display }}</span></td></tr>
+      <tr><th>Completed At</th><td>{% if task.completed_at %}{{ task.completed_at|date:"Y-m-d H:i" }} {{ active_timezone }}{% else %}—{% endif %}</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

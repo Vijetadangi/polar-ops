@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}REST API & WebSocket Explorer | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>POLAR OPS — REST API v1 &amp; Real-Time WebSocket Explorer</h1>
+    <p class="page-subtitle">Interactive endpoint inspector enforcing server-side RBAC, station scoping, and schema validation.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Available Endpoints (Click Try on any GET endpoint)</div>
+  <div class="table-wrap" data-no-search="1">
+    <table>
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for method, path, desc in endpoints %}
+        <tr>
+          <td><span class="badge {% if method == 'GET' %}badge-ok{% elif method == 'POST' %}badge-warn{% else %}badge-sample{% endif %}">{{ method }}</span></td>
+          <td><code>{{ path }}</code></td>
+          <td>{{ desc }}</td>
+          <td>
+            {% if method == 'GET' %}
+              <button type="button" class="btn btn-primary btn-sm" onclick="testApiEndpoint('{{ path }}')">Try GET</button>
+            {% else %}
+              <span class="page-subtitle">{{ method }} Endpoint</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">
+    <span>Live JSON Response Inspector</span>
+    <span id="api-status-badge" class="badge badge-neutral">Ready</span>
+  </div>
+  <pre id="api-response-pre" style="background:#0c233b; color:#e0f2fe; padding:14px; border-radius:8px; overflow-x:auto; font-size:12.5px; min-height:140px; margin:0;">Click "Try GET" on any endpoint above to inspect live JSON output.</pre>
+</div>
+
+<script>
+function testApiEndpoint(url) {
+  var badge = document.getElementById("api-status-badge");
+  var pre = document.getElementById("api-response-pre");
+  badge.textContent = "Fetching " + url + "...";
+  fetch(url)
+    .then(function(resp) {
+      badge.textContent = "HTTP " + resp.status;
+      badge.className = "badge " + (resp.ok ? "badge-ok" : "badge-danger");
+      return resp.json();
+    })
+    .then(function(jsonData) {
+      pre.textContent = JSON.stringify(jsonData, null, 2);
+    })
+    .catch(function(err) {
+      badge.textContent = "Error";
+      badge.className = "badge badge-danger";
+      pre.textContent = String(err);
+    });
+}
+</script>
+{% endblock %}

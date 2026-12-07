@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Operational Summary & Exports | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Operational Summary &amp; Reports</h1>
+    <p class="page-subtitle">Filter by station, date range, and module. Authorized roles may export CSV or PDF summaries.</p>
+  </div>
+  {% if 'export_reports' in user_caps %}
+  <div class="header-actions">
+    <a href="{% url 'reports:export_csv' %}?station={{ selected_station.id|default:'' }}&start_date={{ start_date }}&end_date={{ end_date }}&module={{ module }}" class="btn btn-primary">Export CSV</a>
+    <a href="{% url 'reports:export_pdf' %}?station={{ selected_station.id|default:'' }}&start_date={{ start_date }}&end_date={{ end_date }}&module={{ module }}" class="btn btn-secondary">Export PDF</a>
+  </div>
+  {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label for="station">Station</label>
+    <select id="station" name="station" class="form-control">
+      {% if user.has_global_scope %}<option value="">All Accessible Stations</option>{% endif %}
+      {% for st in stations %}
+        <option value="{{ st.id }}" {% if selected_station and selected_station.id == st.id %}selected{% endif %}>{{ st.name }} ({{ st.code }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="start_date">Start Date</label>
+    <input id="start_date" type="date" name="start_date" value="{{ start_date }}" class="form-control">
+  </div>
+  <div class="form-group">
+    <label for="end_date">End Date</label>
+    <input id="end_date" type="date" name="end_date" value="{{ end_date }}" class="form-control">
+  </div>
+  <div class="form-group">
+    <label for="module">Module</label>
+    <select id="module" name="module" class="form-control">
+      <option value="ALL" {% if module == 'ALL' %}selected{% endif %}>All Modules</option>
+      <option value="TASKS" {% if module == 'TASKS' %}selected{% endif %}>Tasks</option>
+      <option value="INVENTORY" {% if module == 'INVENTORY' %}selected{% endif %}>Inventory</option>
+      <option value="INCIDENTS" {% if module == 'INCIDENTS' %}selected{% endif %}>Incidents</option>
+      <option value="TELEMETRY" {% if module == 'TELEMETRY' %}selected{% endif %}>Telemetry</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Generate Summary</button>
+</form>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Tasks Matched</div><div class="kpi-value">{{ tasks_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Incidents Matched</div><div class="kpi-value">{{ incidents_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Low Stock Items</div><div class="kpi-value">{{ low_stock_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Assets Listed</div><div class="kpi-value">{{ assets|length }}</div></div>
+</div>
+
+{% if module == 'ALL' or module == 'TASKS' %}
+<div class="card">
+  <div class="card-title">Tasks Summary</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Station</th><th>Title</th><th>Priority</th><th>Status</th><th>Assignee</th><th>Due Date</th></tr></thead>
+      <tbody>
+        {% for t in tasks %}
+        <tr><td>{{ t.station.code }}</td><td>{{ t.title }}</td><td>{{ t.priority }}</td><td>{{ t.get_status_display }}</td><td>{{ t.assigned_to.username|default:"Unassigned" }}</td><td>{{ t.due_date|default:"—" }}</td></tr>
+        {% empty %}
+        <tr><td colspan="6">No tasks matched.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if module == 'ALL' or module == 'INVENTORY' %}
+<div class="card">
+  <div class="card-title">Inventory Snapshot</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Station</th><th>Code</th><th>Item</th><th>Balance</th><th>Threshold</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for item in inventory_items %}
+        <tr>
+          <td>{{ item.station.code }}</td>
+          <td>{{ item.item_code }}</td>
+          <td>{{ item.name }}</td>
+          <td>{{ item.balance }} {{ item.unit }}</td>
+          <td>{{ item.minimum_threshold }} {{ item.unit }}</td>
+          <td>{% if item.is_low_stock %}<span class="badge badge-danger">Low Stock</span>{% else %}<span class="badge badge-ok">Nominal</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No inventory records matched.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if module == 'ALL' or module == 'INCIDENTS' %}
+<div class="card">
+  <div class="card-title">Incidents Summary</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tracking ID</th><th>Station</th><th>Severity</th><th>Status</th><th>Escalation</th><th>Reported ({{ active_timezone }})</th></tr></thead>
+      <tbody>
+        {% for inc in incidents %}
+        <tr><td>{{ inc.tracking_id }}</td><td>{{ inc.station.code }}</td><td>{{ inc.severity }}</td><td>{{ inc.get_status_display }}</td><td>{{ inc.get_escalation_level_display }}</td><td>{{ inc.reported_at|date:"Y-m-d H:i" }}</td></tr>
+        {% empty %}
+        <tr><td colspan="6">No incidents matched.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

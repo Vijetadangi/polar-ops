@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Stock Movements | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Inventory Movement Ledger</h1></div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Timestamp ({{ active_timezone }})</th><th>Station</th><th>Item</th><th>Type</th><th>Qty</th><th>Balance After</th><th>Actor</th><th>Reason</th></tr></thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr>
+          <td>{{ t.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ t.item.station.code }}</td>
+          <td><a href="{% url 'inventory:item_detail' t.item.pk %}">{{ t.item.item_code }}</a></td>
+          <td>{{ t.get_movement_type_display }}</td>
+          <td>{{ t.quantity }} {{ t.item.unit }}</td>
+          <td>{{ t.balance_after }} {{ t.item.unit }}</td>
+          <td>{{ t.actor.username }}</td>
+          <td>{{ t.reason }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">No transactions recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

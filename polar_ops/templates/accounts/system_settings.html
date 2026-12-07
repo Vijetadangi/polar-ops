@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}System Settings | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>System Settings</h1>
+    <p class="page-subtitle">Administrative parameters for telemetry freshness, weather outage simulation, and sync limits.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Setting Key</th>
+          <th>Description</th>
+          <th>Value</th>
+          <th>Update</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in settings_list %}
+        <tr>
+          <td><code>{{ s.key }}</code></td>
+          <td>{{ s.description }}</td>
+          <td colspan="2">
+            <form method="post" style="display:flex; gap:8px; align-items:center;">
+              {% csrf_token %}
+              <input type="hidden" name="key" value="{{ s.key }}">
+              <input type="text" name="value" value="{{ s.value }}" class="form-control" style="max-width:160px;">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

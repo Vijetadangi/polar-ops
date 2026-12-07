@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Record Inspection | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Record Asset Inspection: {{ asset.asset_tag }}</h1></div>
+  <div class="header-actions"><a href="{% url 'assets:asset_detail' asset.pk %}" class="btn btn-secondary">Back</a></div>
+</div>
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="btn btn-primary">Submit Inspection</button>
+  </form>
+</div>
+{% endblock %}

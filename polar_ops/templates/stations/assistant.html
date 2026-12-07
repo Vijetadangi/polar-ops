@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}AI Operations Assistant | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>POLAR OPS — AI Operations Assistant</h1>
+    <p class="page-subtitle">Ask natural-language questions about tasks, low stock, fuel autonomy, incidents, predictive maintenance, personnel, or telemetry (strictly scoped to your role).</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post" style="display:flex; gap:10px; flex-wrap:wrap;">
+    {% csrf_token %}
+    <input type="text" name="query" value="{{ query }}" class="form-control" style="flex:1; min-width:240px;" placeholder="Ask e.g. 'How many tasks are pending?' or 'Which equipment needs maintenance?'">
+    <button type="submit" class="btn btn-primary">Ask Assistant</button>
+  </form>
+
+  <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:6px;">
+    {% for p in sample_prompts %}
+      <a href="?q={{ p|urlencode }}" class="btn btn-secondary btn-sm">{{ p }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if result %}
+<div class="card" style="border-left:4px solid var(--polar-accent);">
+  <div class="card-title">Assistant Response</div>
+  <p style="font-size:15px; margin-top:0;"><strong>{{ result.answer }}</strong></p>
+
+  {% if result.items %}
+  <ul style="margin:10px 0; padding-left:20px;">
+    {% for item in result.items %}
+      <li style="margin-bottom:4px;">{{ item }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if result.links %}
+  <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+    {% for l in result.links %}
+      <a href="{{ l.url }}" class="btn btn-primary btn-sm">{{ l.label }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

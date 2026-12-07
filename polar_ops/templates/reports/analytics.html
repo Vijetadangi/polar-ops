@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}Analytics & Architecture Diagrams | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Operational Analytics, Fuel Autonomy &amp; System Diagrams</h1>
+    <p class="page-subtitle">Interactive visual charts across tasks, inventory, equipment health, energy, incidents, and POLAR OPS architecture.</p>
+  </div>
+  {% if 'view_reports' in user_caps %}
+  <div class="header-actions">
+    <a href="{% url 'reports:operational_summary' %}" class="btn btn-secondary">Summary &amp; CSV/PDF Export</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">Task Distribution by Status</div>
+    {% for label, val, color, pct in task_bars %}
+    <div style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:3px;">
+        <strong>{{ label }}</strong><span>{{ val }}</span>
+      </div>
+      <div style="background:#e9f1f8; border-radius:4px; height:12px; overflow:hidden;">
+        <div style="width:{{ pct }}%; background:{{ color }}; height:100%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Incident Frequency by Severity</div>
+    {% for label, val, color, pct in incident_bars %}
+    <div style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:3px;">
+        <strong>{{ label }}</strong><span>{{ val }}</span>
+      </div>
+      <div style="background:#e9f1f8; border-radius:4px; height:12px; overflow:hidden;">
+        <div style="width:{{ pct }}%; background:{{ color }}; height:100%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">Equipment Condition &amp; AI Predictive Health</div>
+    {% for label, val, color, pct in asset_bars %}
+    <div style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:3px;">
+        <strong>{{ label }}</strong><span>{{ val }}</span>
+      </div>
+      <div style="background:#e9f1f8; border-radius:4px; height:12px; overflow:hidden;">
+        <div style="width:{{ pct }}%; background:{{ color }}; height:100%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="page-subtitle" style="margin-top:8px;">
+      Open AI Predictive Recommendations: <strong>{{ predictive_alerts|length }}</strong> ·
+      <a href="{% url 'assets:predictive_list' %}">Review Predictive Maintenance</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Personnel Duty Statistics</div>
+    {% for label, val, color, pct in personnel_bars %}
+    <div style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:3px;">
+        <strong>{{ label }}</strong><span>{{ val }}</span>
+      </div>
+      <div style="background:#e9f1f8; border-radius:4px; height:12px; overflow:hidden;">
+        <div style="width:{{ pct }}%; background:{{ color }}; height:100%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">Fuel Autonomy &amp; Food/Medical Expiry Watch</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Station</th><th>Fuel Stock</th><th>Balance</th><th>Daily Rate</th><th>Est. Autonomy</th></tr></thead>
+        <tbody>
+          {% for f in fuel_items %}
+          <tr>
+            <td>{{ f.station.code }}</td>
+            <td>{{ f.name }}</td>
+            <td>{{ f.balance }} {{ f.unit }}</td>
+            <td>{{ f.daily_consumption_rate|default:"—" }} {{ f.unit }}/day</td>
+            <td>
+              {% if f.days_remaining %}
+                <span class="badge {% if f.days_remaining < 30 %}badge-danger{% else %}badge-ok{% endif %}">~{{ f.days_remaining }} days</span>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5">No fuel records found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if expiring_supplies %}
+    <div class="alert alert-warning" style="margin-top:12px; margin-bottom:0;">
+      <strong>Supplies Expiring Within 30 Days:</strong>
+      {% for s in expiring_supplies %}{{ s.item_code }} ({{ s.name }} — {{ s.expiry_date }}){% if not forloop.last %}, {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Energy Load &amp; Generator Temperature Trend (Sample/Demo)</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Metric</th><th>Station</th><th>Value</th><th>Quality</th><th>Observed ({{ active_timezone }})</th></tr></thead>
+        <tbody>
+          {% for r in gen_temp_series %}
+          <tr><td>Generator Temp</td><td>{{ r.station.code }}</td><td><strong>{{ r.value }} {{ r.unit }}</strong></td><td><span class="badge badge-sample">{{ r.get_data_quality_display }}</span></td><td>{{ r.observed_at|date:"m-d H:i" }}</td></tr>
+          {% endfor %}
+          {% for r in power_series %}
+          <tr><td>Power Load</td><td>{{ r.station.code }}</td><td><strong>{{ r.value }} {{ r.unit }}</strong></td><td><span class="badge badge-sample">{{ r.get_data_quality_display }}</span></td><td>{{ r.observed_at|date:"m-d H:i" }}</td></tr>
+          {% endfor %}
+          {% if not gen_temp_series and not power_series %}
+          <tr><td colspan="5">Simulate IoT sensor readings on the Telemetry page to populate energy &amp; thermal charts.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Attractive SVG System Architecture & Workflow Diagrams -->
+<div class="card">
+  <div class="card-title">
+    <span>POLAR OPS — Interactive Architecture &amp; Data Flow Diagrams</span>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-sm" onclick="showDiagram('arch')">System Architecture</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="showDiagram('dfd0')">DFD Level 0</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="showDiagram('dfd1')">DFD Level 1</button>
+    </div>
+  </div>
+
+  <div id="diag-arch" class="diag-pane">
+  <svg viewBox="0 0 820 260" style="width:100%; background:#f8fbff; border:1px solid var(--polar-border); border-radius:8px;" aria-label="POLAR OPS System Architecture Diagram">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e3a5f"/>
+      </marker>
+    </defs>
+
+    <!-- Left Actors -->
+    <rect x="20" y="24" width="175" height="58" rx="6" fill="#0f2942"/>
+    <text x="107" y="48" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">NCPOR HQ &amp; Auditors</text>
+    <text x="107" y="65" text-anchor="middle" fill="#b7cde2" font-size="10">Oversight, Reports, Audit</text>
+
+    <rect x="20" y="102" width="175" height="58" rx="6" fill="#1e3a5f"/>
+    <text x="107" y="126" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Maitri &amp; Bharati Teams</text>
+    <text x="107" y="143" text-anchor="middle" fill="#b7cde2" font-size="10">Roster, Tasks, Stock, Incidents</text>
+
+    <rect x="20" y="180" width="175" height="58" rx="6" fill="#0369a1"/>
+    <text x="107" y="204" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">IoT / Weather &amp; Offline PWA</text>
+    <text x="107" y="221" text-anchor="middle" fill="#e0f2fe" font-size="10">ESP32/MQTT Sim + IndexedDB</text>
+
+    <!-- Arrows to Core -->
+    <line x1="195" y1="53" x2="295" y2="105" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="195" y1="131" x2="295" y2="131" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="195" y1="209" x2="295" y2="155" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- Center Django Portal -->
+    <rect x="300" y="55" width="225" height="150" rx="8" fill="#ffffff" stroke="#0f2942" stroke-width="2.5"/>
+    <rect x="300" y="55" width="225" height="34" rx="6" fill="#0f2942"/>
+    <text x="412" y="76" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="bold">Django Core Platform</text>
+    <text x="412" y="108" text-anchor="middle" fill="#0f2942" font-size="11" font-weight="bold">RBAC + Station Scope Layer</text>
+    <text x="412" y="128" text-anchor="middle" fill="#334155" font-size="10.5">Atomic Inventory &amp; Incident Rules</text>
+    <text x="412" y="148" text-anchor="middle" fill="#0369a1" font-size="10.5">AI Predictive Maintenance &amp; Chatbot</text>
+    <text x="412" y="168" text-anchor="middle" fill="#047857" font-size="10.5">Interactive Map + CSV/PDF Engine</text>
+    <text x="412" y="188" text-anchor="middle" fill="#6d28d9" font-size="10">Sample / Stale Data Labelling</text>
+
+    <!-- Arrows to Data Stores -->
+    <line x1="525" y1="105" x2="615" y2="62" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="525" y1="131" x2="615" y2="131" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="525" y1="157" x2="615" y2="200" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- Right Data Stores -->
+    <rect x="620" y="30" width="180" height="58" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+    <text x="710" y="54" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="bold">D1 Relational Database</text>
+    <text x="710" y="71" text-anchor="middle" fill="#334155" font-size="10">PostgreSQL / SQLite Records</text>
+
+    <rect x="620" y="102" width="180" height="58" rx="6" fill="#eff6ff" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="710" y="126" text-anchor="middle" fill="#0369a1" font-size="11.5" font-weight="bold">D2 Audit &amp; Telemetry</text>
+    <text x="710" y="143" text-anchor="middle" fill="#334155" font-size="10">Immutable Logs, Sync Queue</text>
+
+    <rect x="620" y="174" width="180" height="58" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+    <text x="710" y="198" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="bold">Protected File Storage</text>
+    <text x="710" y="215" text-anchor="middle" fill="#334155" font-size="10">SOPs, Logs &amp; Evidence</text>
+  </svg>
+  </div>
+
+  <div id="diag-dfd0" class="diag-pane" style="display:none;">
+    <svg viewBox="0 0 820 240" style="width:100%; background:#f8fbff; border:1px solid var(--polar-border); border-radius:8px;" aria-label="DFD Level 0 Context Diagram">
+      <rect x="30" y="28" width="175" height="54" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+      <text x="117" y="52" text-anchor="middle" fill="#92400e" font-size="12" font-weight="bold">NCPOR / HQ Admin</text>
+      <text x="117" y="68" text-anchor="middle" fill="#78350f" font-size="10">Planning &amp; Oversight</text>
+
+      <rect x="615" y="28" width="175" height="54" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+      <text x="702" y="52" text-anchor="middle" fill="#065f46" font-size="12" font-weight="bold">Station Team</text>
+      <text x="702" y="68" text-anchor="middle" fill="#064e3b" font-size="10">Maitri &amp; Bharati Ops</text>
+
+      <rect x="30" y="158" width="175" height="54" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+      <text x="117" y="182" text-anchor="middle" fill="#5b21b6" font-size="12" font-weight="bold">IoT / Weather Gateway</text>
+      <text x="117" y="198" text-anchor="middle" fill="#4c1d95" font-size="10">Sensor &amp; Telemetry Feeds</text>
+
+      <rect x="615" y="158" width="175" height="54" rx="6" fill="#eff6ff" stroke="#0284c7" stroke-width="1.5"/>
+      <text x="702" y="182" text-anchor="middle" fill="#075985" font-size="12" font-weight="bold">Research &amp; Logistics</text>
+      <text x="702" y="198" text-anchor="middle" fill="#0c4a6e" font-size="10">Requests &amp; Stock Control</text>
+
+      <rect x="295" y="82" width="230" height="76" rx="10" fill="#0f2942"/>
+      <text x="410" y="114" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">POLAR OPS Central Portal</text>
+      <text x="410" y="134" text-anchor="middle" fill="#bae6fd" font-size="10.5">0.0 Remote Station Platform</text>
+
+      <line x1="205" y1="62" x2="295" y2="105" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+      <line x1="525" y1="105" x2="615" y2="62" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+      <line x1="205" y1="180" x2="295" y2="135" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+      <line x1="525" y1="135" x2="615" y2="180" stroke="#1e3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+    </svg>
+  </div>
+
+  <div id="diag-dfd1" class="diag-pane" style="display:none;">
+    <svg viewBox="0 0 820 220" style="width:100%; background:#f8fbff; border:1px solid var(--polar-border); border-radius:8px;" aria-label="DFD Level 1 Process Decomposition">
+      <rect x="25" y="24" width="170" height="58" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+      <text x="110" y="48" text-anchor="middle" fill="#0c4a6e" font-size="11.5" font-weight="bold">1.0 Identity &amp; RBAC</text>
+      <text x="110" y="65" text-anchor="middle" fill="#334155" font-size="10">Auth + Station Scope</text>
+
+      <rect x="225" y="24" width="170" height="58" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+      <text x="310" y="48" text-anchor="middle" fill="#0c4a6e" font-size="11.5" font-weight="bold">2.0 Station Operations</text>
+      <text x="310" y="65" text-anchor="middle" fill="#334155" font-size="10">Roster, Tasks, Shifts</text>
+
+      <rect x="425" y="24" width="170" height="58" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+      <text x="510" y="48" text-anchor="middle" fill="#0c4a6e" font-size="11.5" font-weight="bold">3.0 Asset, AI &amp; Stock</text>
+      <text x="510" y="65" text-anchor="middle" fill="#334155" font-size="10">PdM, Fuel, Atomic Ledger</text>
+
+      <rect x="625" y="24" width="170" height="58" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+      <text x="710" y="48" text-anchor="middle" fill="#0c4a6e" font-size="11.5" font-weight="bold">4.0 Safety &amp; Sync</text>
+      <text x="710" y="65" text-anchor="middle" fill="#334155" font-size="10">Incidents, IoT, PWA Queue</text>
+
+      <rect x="130" y="138" width="230" height="54" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+      <text x="245" y="162" text-anchor="middle" fill="#065f46" font-size="12" font-weight="bold">D1 Operational Database</text>
+      <text x="245" y="178" text-anchor="middle" fill="#334155" font-size="10">Users · Stations · Tasks · Assets</text>
+
+      <rect x="460" y="138" width="230" height="54" rx="6" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.5"/>
+      <text x="575" y="162" text-anchor="middle" fill="#5b21b6" font-size="12" font-weight="bold">D2 Logs, Telemetry &amp; Docs</text>
+      <text x="575" y="178" text-anchor="middle" fill="#334155" font-size="10">Audit · Reports · Sync · SOPs</text>
+
+      <line x1="110" y1="82" x2="210" y2="138" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <line x1="310" y1="82" x2="270" y2="138" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <line x1="510" y1="82" x2="545" y2="138" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <line x1="710" y1="82" x2="610" y2="138" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <line x1="360" y1="165" x2="460" y2="165" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arrow)"/>
+    </svg>
+  </div>
+</div>
+
+<script>
+function showDiagram(key) {
+  document.querySelectorAll(".diag-pane").forEach(function(p) { p.style.display = "none"; });
+  var target = document.getElementById("diag-" + key);
+  if (target) target.style.display = "block";
+}
+</script>
+{% endblock %}

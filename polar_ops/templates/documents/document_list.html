@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Documents | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Station Document Repository</h1>
+    <p class="page-subtitle">Approved reports, checklists, maintenance logs, and station operating procedures.</p>
+  </div>
+  {% if 'manage_documents' in user_caps %}
+  <div class="header-actions"><a href="{% url 'documents:document_upload' %}" class="btn btn-primary">+ Upload Document</a></div>
+  {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label for="category">Category</label>
+    <select id="category" name="category" class="form-control">
+      <option value="">All Categories</option>
+      {% for val, label in category_choices %}
+        <option value="{{ val }}" {% if selected_category == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Title</th><th>Scope</th><th>Category</th><th>Uploaded By</th><th>Created ({{ active_timezone }})</th><th>Download</th></tr></thead>
+      <tbody>
+        {% for doc in documents %}
+        <tr>
+          <td><strong>{{ doc.title }}</strong><div class="page-subtitle">{{ doc.description }}</div></td>
+          <td>{% if doc.is_global %}<span class="badge badge-neutral">Global Reference</span>{% else %}{{ doc.station.code }}{% endif %}</td>
+          <td>{{ doc.get_category_display }}</td>
+          <td>{{ doc.uploaded_by.username }}</td>
+          <td>{{ doc.created_at|date:"Y-m-d H:i" }}</td>
+          <td><a href="{% url 'documents:document_download' doc.pk %}" class="btn btn-secondary btn-sm">Download</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No documents available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Roles & Permissions | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>RBAC Role Matrix</h1>
+    <p class="page-subtitle">Server-side enforced role capabilities across POLAR OPS.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Active Users</th>
+          <th>Assigned Server-Side Capabilities</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in matrix %}
+        <tr>
+          <td><strong>{{ row.label }}</strong><div class="page-subtitle">{{ row.code }}</div></td>
+          <td>{{ row.user_count }}</td>
+          <td>
+            {% for cap in row.capabilities %}
+              <span class="badge badge-neutral" style="margin:2px;">{{ cap }}</span>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

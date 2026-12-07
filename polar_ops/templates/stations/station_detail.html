@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ station.name }} Profile | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ station.name }} ({{ station.code }})</h1>
+    <p class="page-subtitle">{{ station.region }} · {{ station.coordinates }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'stations:station_dashboard' station.pk %}" class="btn btn-secondary">Open Dashboard</a>
+    {% if 'manage_stations' in user_caps or 'manage_stations_local' in user_caps %}
+      <a href="{% url 'stations:station_edit' station.pk %}" class="btn btn-primary">Update Status / Profile</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <table>
+    <tbody>
+      <tr><th style="width:220px;">Operational Status</th><td><span class="badge badge-ok">{{ station.get_status_display }}</span></td></tr>
+      <tr><th>Communications Link</th><td>{{ station.comms_status }}</td></tr>
+      <tr><th>Power Infrastructure</th><td>{{ station.power_status }}</td></tr>
+      <tr><th>Summary Notes</th><td>{{ station.summary_notes|default:"—" }}</td></tr>
+      <tr><th>Last Updated</th><td>{{ station.updated_at|date:"Y-m-d H:i" }} {{ active_timezone }}</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

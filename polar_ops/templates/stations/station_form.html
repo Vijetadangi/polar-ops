@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ mode }} Station | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ mode }} Station</h1>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'stations:station_list' %}" class="btn btn-secondary">Back to Stations</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="btn btn-primary">Save Station</button>
+  </form>
+</div>
+{% endblock %}

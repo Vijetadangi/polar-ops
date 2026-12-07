@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Shift Logs | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Operational Shift Logs</h1></div>
+  {% if 'manage_tasks' in user_caps or 'update_tasks' in user_caps %}
+  <div class="header-actions"><a href="{% url 'operations:shift_log_create' %}" class="btn btn-primary">+ Record Shift Log</a></div>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Timestamp ({{ active_timezone }})</th><th>Station</th><th>Shift</th><th>Author</th><th>Summary &amp; Handover</th></tr></thead>
+      <tbody>
+        {% for s in shift_logs %}
+        <tr>
+          <td>{{ s.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ s.station.code }}</td>
+          <td><strong>{{ s.shift_label }}</strong></td>
+          <td>{{ s.author.username }}</td>
+          <td>
+            <div>{{ s.summary }}</div>
+            {% if s.handover_notes %}<div class="page-subtitle">Handover: {{ s.handover_notes }}</div>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No shift logs recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

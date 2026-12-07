@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Interactive Antarctic Station Map | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Interactive Antarctic Station Map</h1>
+    <p class="page-subtitle">Polar operational view for Maitri (Schirmacher Oasis) &amp; Bharati (Larsemann Hills), weather, logistics &amp; emergency markers.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'stations:weather_forecast' %}" class="btn btn-secondary">5-Day Weather Outlook</a>
+    <a href="{% url 'stations:comms_log' %}" class="btn btn-secondary">Comms Log</a>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="card-title">
+      <span>Antarctic Polar Projection (Offline-Ready SVG Map)</span>
+      <span class="badge badge-neutral">Zero-Bandwidth Mode</span>
+    </div>
+    <svg viewBox="0 0 560 400" style="width:100%; background:#0a2540; border-radius:6px; border:1px solid var(--polar-border);" aria-label="Antarctica Station Map">
+      <!-- Ocean & Latitude Rings -->
+      <circle cx="280" cy="200" r="185" fill="none" stroke="#1e4976" stroke-dasharray="4 4"/>
+      <circle cx="280" cy="200" r="120" fill="none" stroke="#1e4976" stroke-dasharray="4 4"/>
+      <circle cx="280" cy="200" r="55" fill="none" stroke="#1e4976" stroke-dasharray="4 4"/>
+      <text x="280" y="24" text-anchor="middle" fill="#7aa6d2" font-size="10">60°S Southern Ocean</text>
+      <text x="280" y="88" text-anchor="middle" fill="#7aa6d2" font-size="10">70°S Coastal Ring</text>
+
+      <!-- Stylized Antarctic Continent Ice Sheet -->
+      <path d="M 165,145 C 195,95 275,78 355,95 C 425,112 455,175 438,240 C 420,295 355,320 278,312 C 215,305 170,275 155,225 C 142,190 148,168 165,145 Z"
+            fill="#e8f3fc" stroke="#9ec5e8" stroke-width="2"/>
+      <!-- Ross & Weddell Ice Shelf indentations -->
+      <path d="M 165,220 Q 205,210 210,248 Q 185,260 165,220 Z" fill="#b7d8f4"/>
+      <path d="M 330,285 Q 350,248 382,272 Q 360,298 330,285 Z" fill="#b7d8f4"/>
+
+      <!-- South Pole Marker -->
+      <circle cx="280" cy="200" r="4" fill="#0f2942"/>
+      <text x="280" y="216" text-anchor="middle" fill="#334e68" font-size="10" font-weight="bold">90°S South Pole</text>
+
+      <!-- Sea/Air Logistics Corridor Arc -->
+      <path id="supply-arc" d="M 218,124 Q 305,82 396,136" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="305" y="92" text-anchor="middle" fill="#0369a1" font-size="9">Coastal Resupply / Air Corridor</text>
+
+      {% for n in map_nodes %}
+      <!-- Dynamic Station Pin -->
+      <g class="map-station-pin" data-code="{{ n.code }}" style="cursor:pointer;"
+         onclick="selectMapStation('{{ n.code }}')">
+        {% if n.code == 'MAI' %}
+          <circle cx="218" cy="124" r="14" fill="rgba(4,120,87,0.22)"/>
+          <circle cx="218" cy="124" r="7" fill="{% if n.open_incidents > 0 %}#d97706{% else %}#059669{% endif %}" stroke="#fff" stroke-width="2"/>
+          <text x="218" y="148" text-anchor="middle" fill="#0f2942" font-size="11" font-weight="bold">MAITRI (MAI)</text>
+          <text x="218" y="160" text-anchor="middle" fill="#475569" font-size="9">{{ n.temp }} · Wind {{ n.wind }}</text>
+        {% else %}
+          <circle cx="396" cy="136" r="14" fill="rgba(2,132,199,0.22)"/>
+          <circle cx="396" cy="136" r="7" fill="{% if n.open_incidents > 0 %}#d97706{% else %}#059669{% endif %}" stroke="#fff" stroke-width="2"/>
+          <text x="396" y="160" text-anchor="middle" fill="#0f2942" font-size="11" font-weight="bold">BHARATI (BHA)</text>
+          <text x="396" y="172" text-anchor="middle" fill="#475569" font-size="9">{{ n.temp }} · Wind {{ n.wind }}</text>
+        {% endif %}
+      </g>
+      {% endfor %}
+
+      <!-- Emergency Helipad & Shelter Legend -->
+      <rect x="14" y="346" width="245" height="42" rx="4" fill="rgba(15,41,66,0.86)" stroke="#35587e"/>
+      <circle cx="28" cy="360" r="4" fill="#059669"/><text x="38" y="364" fill="#fff" font-size="10">Station Nominal</text>
+      <circle cx="138" cy="360" r="4" fill="#d97706"/><text x="148" y="364" fill="#fff" font-size="10">Active Alert / Caution</text>
+      <text x="24" y="380" fill="#b7cde2" font-size="9.5">Click a station marker to inspect logistics &amp; emergency details</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Station Telemetry &amp; Logistics Inspector</div>
+    <div id="map-inspector">
+      {% for n in map_nodes %}
+      <div class="map-detail-panel" id="panel-{{ n.code }}" style="margin-bottom:14px; padding:12px; border:1px solid var(--polar-border); border-radius:6px; background:#f8fbff;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:15px; color:var(--polar-navy);">{{ n.name }} ({{ n.code }})</strong>
+          <span class="badge {% if n.status == 'ONLINE' %}badge-ok{% else %}badge-warn{% endif %}">{{ n.status_label }}</span>
+        </div>
+        <div class="page-subtitle">{{ n.region }} · {{ n.coordinates }}</div>
+        <div style="margin-top:8px; font-size:13px;">
+          <div><strong>Weather (Sample/Latest):</strong> Temp {{ n.temp }} | Wind {{ n.wind }}</div>
+          <div><strong>Comms Link:</strong> {{ n.comms }}</div>
+          <div><strong>Fuel Autonomy:</strong> {{ n.fuel }}</div>
+          <div><strong>Emergency / Alerts:</strong> {{ n.open_incidents }} active incident(s) · {{ n.low_stock }} low-stock item(s)</div>
+        </div>
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <a href="{% url 'stations:station_dashboard' n.id %}" class="btn btn-primary btn-sm">Open Dashboard</a>
+          <a href="https://www.openstreetmap.org/#map=7/{{ n.lat }}/{{ n.lon }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">OpenStreetMap ↗</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="alert alert-info" style="margin-bottom:0;">
+      <strong>Emergency Shelters &amp; Staging:</strong> Maitri Helipad (70°45'S, 11°44'E) &amp; Bharati Ice Pier / Helipad (69°24'S, 76°11'E). Emergency dispatches always use official NCPOR HF/Iridium channels.
+    </div>
+  </div>
+</div>
+
+<script>
+function selectMapStation(code) {
+  document.querySelectorAll(".map-detail-panel").forEach(function(el) {
+    el.style.borderColor = "var(--polar-border)";
+    el.style.background = "#f8fbff";
+  });
+  var active = document.getElementById("panel-" + code);
+  if (active) {
+    active.style.borderColor = "var(--polar-accent)";
+    active.style.background = "#eff6ff";
+  }
+}
+</script>
+{% endblock %}

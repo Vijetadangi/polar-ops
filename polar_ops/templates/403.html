@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Access Denied | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin-top:0; color: var(--polar-danger);">403 — Access Denied</h1>
+  <p>You do not have permission or station scope to view or modify this resource.</p>
+  <p class="page-subtitle">This access attempt has been logged for audit review.</p>
+  <p style="margin-top:14px;">
+    <a href="{% url 'stations:dashboard' %}" class="btn btn-primary">Return to Dashboard</a>
+  </p>
+</div>
+{% endblock %}

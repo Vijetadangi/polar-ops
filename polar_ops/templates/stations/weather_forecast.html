@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Weather Forecast | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>5-Day Antarctic Weather Forecast — {{ station.name|default:"Station" }}</h1>
+    <p class="page-subtitle">Simulated operational planning outlook (illustrative demo data — not live meteorological telemetry).</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'telemetry:telemetry_list' %}" class="btn btn-secondary">Telemetry &amp; IoT</a>
+    <a href="{% url 'stations:station_map' %}" class="btn btn-secondary">Station Map</a>
+  </div>
+</div>
+
+{% if weather_outage %}
+<div class="alert alert-warning">
+  <strong>External Weather Provider Outage Simulated:</strong> Live external forecast sync is unavailable. Displaying cached/illustrative planning forecast.
+</div>
+{% else %}
+<div class="alert alert-info">
+  <strong>Data Source Notice:</strong> This outlook uses illustrative fictional Antarctic forecast data for academic planning workflows.
+</div>
+{% endif %}
+
+<div class="kpi-grid">
+  {% for f in forecast %}
+  <div class="kpi-card">
+    <div class="kpi-label">{{ f.date|date:"D, M d" }}</div>
+    <div class="kpi-value" style="font-size:18px;">{{ f.min_temp }}°C / {{ f.max_temp }}°C</div>
+    <div style="font-weight:600; color:var(--polar-navy); margin-bottom:4px;">{{ f.condition }}</div>
+    <div class="kpi-meta">Wind: {{ f.wind_kmh }} km/h · {{ f.pressure_hpa }} hPa</div>
+    <div class="kpi-meta" style="margin-top:6px;"><span class="badge badge-sample">DEMO FORECAST</span></div>
+    <div class="page-subtitle" style="margin-top:6px;">{{ f.advisory }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

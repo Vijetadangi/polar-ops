@@ -1,0 +1,160 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In | POLAR OPS</title>
+  <link rel="stylesheet" href="{% static 'css/polar_ops.css' %}">
+</head>
+<body>
+  <div class="login-shell">
+    <section class="login-hero">
+      <div>
+        <span class="badge" style="background:rgba(56,189,248,0.16); color:#bae6fd; border:1px solid rgba(56,189,248,0.42); padding:4px 12px;">
+          ANTARCTIC REMOTE OPERATIONS PLATFORM
+        </span>
+        <h1>POLAR OPS<br>Command &amp; Telemetry</h1>
+        <p style="font-size:15px; color:#c8dff5; max-width:540px; margin:0; line-height:1.6;">
+          Centralized operational coordination, AI predictive maintenance, IoT telemetry, logistics autonomy, and offline-first synchronization for India's Antarctic bases.
+        </p>
+
+        <div class="login-cap-row">
+          <span class="login-cap-pill">6-Role RBAC &amp; Audit</span>
+          <span class="login-cap-pill">AI Predictive Maint.</span>
+          <span class="login-cap-pill">IoT &amp; WebSockets</span>
+          <span class="login-cap-pill">Interactive Polar Map</span>
+          <span class="login-cap-pill">Offline PWA Sync</span>
+          <span class="login-cap-pill">Digital Twin Simulator</span>
+        </div>
+
+        <div class="login-station-grid">
+          <div class="login-station-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong style="color:#fff; font-size:14.5px;">Maitri Base (MAI)</strong>
+              <span style="font-size:11px; color:#a7f3d0; font-weight:700;"><span class="login-status-dot"></span>NOMINAL</span>
+            </div>
+            <div style="font-size:12px; color:#b7cde2;">Schirmacher Oasis · 70°45'57"S 11°43'56"E</div>
+            <div style="font-size:11.5px; color:#7dd3fc; margin-top:6px;">VSAT Telemetry · Power &amp; Logistics</div>
+          </div>
+
+          <div class="login-station-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong style="color:#fff; font-size:14.5px;">Bharati Base (BHA)</strong>
+              <span style="font-size:11px; color:#a7f3d0; font-weight:700;"><span class="login-status-dot"></span>NOMINAL</span>
+            </div>
+            <div style="font-size:12px; color:#b7cde2;">Larsemann Hills · 69°24'28"S 76°11'14"E</div>
+            <div style="font-size:11.5px; color:#7dd3fc; margin-top:6px;">CHP Grid · Research &amp; Safety</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:26px;">
+        <svg viewBox="0 0 520 128" style="width:100%; max-width:520px; display:block;" aria-hidden="true">
+          <defs>
+            <linearGradient id="iceGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#04101d" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="35" x2="520" y2="35" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 4"/>
+          <line x1="0" y1="75" x2="520" y2="75" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 4"/>
+          <path d="M 0,100 L 65,64 L 135,82 L 218,38 L 302,70 L 392,26 L 458,58 L 520,44 L 520,128 L 0,128 Z" fill="url(#iceGrad)"/>
+          <polyline points="0,100 65,64 135,82 218,38 302,70 392,26 458,58 520,44" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="218" cy="38" r="9" fill="rgba(16,185,129,0.25)"/>
+          <circle cx="218" cy="38" r="4.5" fill="#10b981" stroke="#fff" stroke-width="2"/>
+          <circle cx="392" cy="26" r="9" fill="rgba(56,189,248,0.25)"/>
+          <circle cx="392" cy="26" r="4.5" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+        </svg>
+        <div style="font-size:11.5px; color:#9ec0e0; margin-top:6px;">
+          Sample telemetry and expedition records are fictional demonstration data. Emergencies must follow official station protocols.
+        </div>
+      </div>
+    </section>
+
+    <section class="login-panel">
+      <div class="login-card">
+        <div class="login-emblem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <polygon points="12,5 14.5,12 12,19 9.5,12" fill="#38bdf8" fill-opacity="0.45"/>
+          </svg>
+        </div>
+        <h2 style="margin:0 0 4px; color:var(--polar-navy); font-size:22px; font-weight:800;">Sign in to POLAR OPS</h2>
+        <p style="margin:0 0 18px; color:var(--polar-muted); font-size:13px;">
+          Enter your credentials to access your station command workspace.
+        </p>
+
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger" role="alert">
+            {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="{{ form.username.id_for_label }}">Username *</label>
+            {{ form.username }}
+            {% if form.username.errors %}<ul class="form-errors">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="{{ form.password.id_for_label }}">Password *</label>
+            <div class="password-wrap">
+              {{ form.password }}
+              <button type="button" id="toggle-pwd-btn" class="password-toggle" aria-label="Show or hide password">Show</button>
+            </div>
+            {% if form.password.errors %}<ul class="form-errors">{% for e in form.password.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%; padding:11px; margin-top:6px; font-size:14px;">
+            Sign In to Command Center
+          </button>
+        </form>
+
+        {% if debug_demo_users %}
+        <div style="margin-top:20px; padding-top:14px; border-top:1px solid var(--polar-border);">
+          <div style="font-size:11px; font-weight:700; color:var(--polar-muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">
+            Quick Demo Role Access (Dev Mode)
+          </div>
+          <div class="demo-grid">
+            {% for du in debug_demo_users %}
+            <form method="post" action="{% url 'accounts:demo_switch' %}" style="margin:0;">
+              {% csrf_token %}
+              <input type="hidden" name="username" value="{{ du.username }}">
+              <button type="submit" class="btn btn-secondary btn-sm" style="width:100%; justify-content:space-between; padding:6px 10px;">
+                <span style="text-align:left;">
+                  <strong style="display:block; line-height:1.2;">{{ du.username }}</strong>
+                  <span style="font-size:10.5px; font-weight:500; color:var(--polar-muted);">{{ du.get_role_display }}</span>
+                </span>
+                <span class="badge badge-neutral">{{ du.station_scope.code|default:"HQ" }}</span>
+              </button>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("toggle-pwd-btn");
+      var pwdInput = document.getElementById("{{ form.password.id_for_label }}");
+      if (btn && pwdInput) {
+        btn.addEventListener("click", function () {
+          var isHidden = pwdInput.type === "password";
+          pwdInput.type = isHidden ? "text" : "password";
+          btn.textContent = isHidden ? "Hide" : "Show";
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

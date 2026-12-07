@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}AI Predictive Maintenance | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>AI-Based Predictive Maintenance &amp; Anomaly Review</h1>
+    <p class="page-subtitle">Linear trend &amp; statistical anomaly detection across generator temperature, battery bank, and asset inspections (human review required).</p>
+  </div>
+  {% if 'inspect_assets' in user_caps or 'manage_assets' in user_caps %}
+  <div class="header-actions">
+    <form method="post" action="{% url 'assets:run_predictive_scan' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Run AI Diagnostic Scan</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="alert alert-info">
+  <strong>Human-in-the-Loop Guarantee:</strong> AI risk scores and confidence indicators assist maintenance prioritization using simulated/station telemetry and never send commands directly to physical station hardware.
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Station</th>
+          <th>Asset</th>
+          <th>Risk Score</th>
+          <th>Confidence</th>
+          <th>Finding &amp; Recommended Action</th>
+          <th>Status</th>
+          <th>Human Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td>{{ a.station.code }}</td>
+          <td><a href="{% url 'assets:asset_detail' a.asset.pk %}"><strong>{{ a.asset.asset_tag }}</strong></a><div class="page-subtitle">{{ a.asset.name }}</div></td>
+          <td>
+            <span class="badge {% if a.risk_score >= 80 %}badge-danger{% elif a.risk_score >= 60 %}badge-warn{% else %}badge-neutral{% endif %}">
+              {{ a.risk_score }}% Risk
+            </span>
+          </td>
+          <td><span class="badge badge-neutral">{{ a.confidence }}% Conf.</span></td>
+          <td>
+            <div>{{ a.finding }}</div>
+            <div class="page-subtitle"><strong>Recommended:</strong> {{ a.recommended_action }}</div>
+          </td>
+          <td>
+            <span class="badge {% if a.status == 'TASK_CREATED' %}badge-ok{% elif a.status == 'OPEN' %}badge-warn{% else %}badge-neutral{% endif %}">
+              {{ a.get_status_display }}
+            </span>
+          </td>
+          <td style="white-space:nowrap;">
+            {% if a.status == 'OPEN' and 'inspect_assets' in user_caps or a.status == 'OPEN' and 'manage_tasks' in user_caps %}
+              <form method="post" action="{% url 'assets:create_task_from_alert' a.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-sm">Create Maintenance Task</button>
+              </form>
+              <form method="post" action="{% url 'assets:dismiss_predictive_alert' a.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">Dismiss</button>
+              </form>
+            {% elif a.linked_task_id %}
+              <a href="{% url 'operations:task_detail' a.linked_task_id %}" class="btn btn-secondary btn-sm">View Task #{{ a.linked_task_id }}</a>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">No predictive maintenance anomalies detected.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

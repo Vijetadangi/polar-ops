@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ mode }} User | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ mode }} User Account</h1>
+    <p class="page-subtitle">Assign role and station scope per least-privilege access policy.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'accounts:user_list' %}" class="btn btn-secondary">Back to Users</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button type="submit" class="btn btn-primary">{{ mode }} Account</button>
+  </form>
+</div>
+{% endblock %}

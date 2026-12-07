@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Telemetry & Weather | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Station Telemetry &amp; Weather Observations</h1>
+    <p class="page-subtitle">Sample, manual, and external sensor readings with explicit source, freshness, and quality tags.</p>
+  </div>
+  {% if 'submit_telemetry' in user_caps %}
+  <div class="header-actions">
+    <a href="{% url 'telemetry:telemetry_create' %}" class="btn btn-primary">+ Record Reading</a>
+    <form method="post" action="{% url 'telemetry:simulate_iot' %}" style="display:inline;">
+      {% csrf_token %}
+      <input type="hidden" name="anomaly" value="0">
+      <button type="submit" class="btn btn-secondary">Simulate IoT Sensors</button>
+    </form>
+    <form method="post" action="{% url 'telemetry:simulate_iot' %}" style="display:inline;">
+      {% csrf_token %}
+      <input type="hidden" name="anomaly" value="1">
+      <button type="submit" class="btn btn-danger">Simulate Gen Overheat (AI Demo)</button>
+    </form>
+    <form method="post" action="{% url 'telemetry:sync_weather' %}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary">Sync Weather Adapter</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+{% if weather_outage %}
+<div class="alert alert-warning" role="status">
+  <strong>External Weather Data Source Unavailable:</strong> External weather API adapter is experiencing an outage. Manual telemetry entry and core workflows remain accessible.
+</div>
+{% endif %}
+
+<div class="kpi-grid">
+  {% for r in latest_cards %}
+  <div class="kpi-card">
+    <div class="kpi-label">{{ r.station.code }} · {{ r.get_metric_display }}</div>
+    <div class="kpi-value">{{ r.value }} {{ r.unit }}</div>
+    <div class="kpi-meta">
+      {% if r.is_sample %}<span class="badge badge-sample">SAMPLE DATA (NON-LIVE)</span>{% endif %}
+      {% if r.is_stale %}<span class="badge badge-danger">STALE DATA</span>{% endif %}
+      {% if r.is_out_of_range %}<span class="badge badge-danger">OUT OF RANGE</span>{% endif %}
+      <span class="badge badge-neutral">{{ r.get_source_display }}</span>
+      <div style="margin-top:4px;">Observed: {{ r.observed_at|date:"Y-m-d H:i" }} {{ active_timezone }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label for="metric">Metric</label>
+    <select id="metric" name="metric" class="form-control">
+      <option value="">All Metrics</option>
+      {% for val, label in metric_choices %}
+        <option value="{{ val }}" {% if selected_metric == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+
+<div class="card">
+  <div class="card-title">Observation Log</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Station</th><th>Metric</th><th>Value</th><th>Source</th><th>Quality / Flags</th><th>Observed ({{ active_timezone }})</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        {% for r in readings %}
+        <tr>
+          <td>{{ r.station.code }}</td>
+          <td>{{ r.get_metric_display }}</td>
+          <td><strong>{{ r.value }} {{ r.unit }}</strong></td>
+          <td>
+            <span class="badge {% if r.is_sample %}badge-sample{% else %}badge-neutral{% endif %}">
+              {{ r.get_source_display }}
+            </span>
+          </td>
+          <td>
+            {% if r.is_sample %}<span class="badge badge-sample">SAMPLE (NOT LIVE)</span>{% endif %}
+            {% if r.is_stale %}<span class="badge badge-danger">STALE</span>{% endif %}
+            {% if r.is_out_of_range %}
+              <span class="badge badge-danger">OUT OF RANGE</span>
+            {% elif not r.is_sample %}
+              <span class="badge badge-ok">{{ r.get_data_quality_display }}</span>
+            {% endif %}
+          </td>
+          <td>{{ r.observed_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ r.notes|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">No telemetry readings recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">External Adapter &amp; Gateway Log</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Timestamp ({{ active_timezone }})</th><th>Adapter</th><th>Station</th><th>Status</th><th>Detail</th></tr></thead>
+      <tbody>
+        {% for l in adapter_logs %}
+        <tr>
+          <td>{{ l.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ l.adapter_name }}</td>
+          <td>{{ l.station.code|default:"—" }}</td>
+          <td>
+            <span class="badge {% if l.status == 'OK' %}badge-ok{% elif l.status == 'OUTAGE' %}badge-warn{% else %}badge-danger{% endif %}">
+              {{ l.get_status_display }}
+            </span>
+          </td>
+          <td>{{ l.detail }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No external adapter events logged.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

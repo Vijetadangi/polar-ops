@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Replenishment Requests | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Replenishment Requests</h1></div>
+  {% if 'request_replenishment' in user_caps or 'manage_inventory' in user_caps %}
+  <div class="header-actions"><a href="{% url 'inventory:replenishment_create' %}" class="btn btn-primary">+ New Replenishment Request</a></div>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Station</th><th>Item</th><th>Quantity</th><th>Urgency</th><th>Status</th><th>Requested By</th>{% if 'manage_inventory' in user_caps %}<th>Update Status</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for r in requests_list %}
+        <tr>
+          <td>{{ r.station.code }}</td>
+          <td><a href="{% url 'inventory:item_detail' r.item.pk %}">{{ r.item.item_code }} — {{ r.item.name }}</a></td>
+          <td>{{ r.quantity_requested }} {{ r.item.unit }}</td>
+          <td><span class="badge {% if r.urgency == 'CRITICAL' %}badge-danger{% elif r.urgency == 'PRIORITY' %}badge-warn{% else %}badge-neutral{% endif %}">{{ r.get_urgency_display }}</span></td>
+          <td>{{ r.get_status_display }}</td>
+          <td>{{ r.requested_by.username }}</td>
+          {% if 'manage_inventory' in user_caps %}
+          <td>
+            <form method="post" action="{% url 'inventory:replenishment_update_status' r.pk %}" style="display:flex; gap:6px;">
+              {% csrf_token %}
+              <select name="status" class="form-control" style="padding:3px 6px; font-size:12px;">
+                {% for val, label in status_choices %}
+                  <option value="{{ val }}" {% if r.status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-secondary btn-sm">Set</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">No replenishment requests submitted.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

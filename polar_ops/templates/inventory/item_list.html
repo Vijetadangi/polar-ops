@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Inventory | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Station Inventory &amp; Stock Levels</h1>
+    <p class="page-subtitle">Consumables, spare parts, fuel, and emergency supplies with threshold warnings.</p>
+  </div>
+  {% if 'manage_inventory' in user_caps %}
+  <div class="header-actions">
+    <a href="{% url 'inventory:item_create' %}" class="btn btn-primary">+ Add Stock Item</a>
+    <a href="{% url 'inventory:replenishment_create' %}" class="btn btn-secondary">Request Replenishment</a>
+  </div>
+  {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-group">
+    <label for="category">Category</label>
+    <select id="category" name="category" class="form-control">
+      <option value="">All Categories</option>
+      {% for val, label in category_choices %}
+        <option value="{{ val }}" {% if selected_category == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label><input type="checkbox" name="low_stock" value="1" {% if low_only %}checked{% endif %}> Low-stock alerts only</label>
+  </div>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Item</th><th>Station</th><th>Category</th><th>Balance</th><th>Threshold</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td><code>{{ item.item_code }}</code></td>
+          <td><a href="{% url 'inventory:item_detail' item.pk %}"><strong>{{ item.name }}</strong></a></td>
+          <td>{{ item.station.code }}</td>
+          <td>{{ item.get_category_display }}</td>
+          <td><strong>{{ item.balance }} {{ item.unit }}</strong></td>
+          <td>{{ item.minimum_threshold }} {{ item.unit }}</td>
+          <td>
+            {% if item.is_low_stock %}
+              <span class="badge badge-danger">LOW STOCK</span>
+            {% else %}
+              <span class="badge badge-ok">Nominal</span>
+            {% endif %}
+          </td>
+          <td><a href="{% url 'inventory:item_detail' item.pk %}" class="btn btn-secondary btn-sm">Details / Move</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">No inventory items found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

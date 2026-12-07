@@ -1,0 +1,196 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}POLAR OPS | Indian Antarctic Research Stations{% endblock %}</title>
+  <link rel="manifest" href="{% url 'stations:manifest_json' %}">
+  <meta name="theme-color" content="#0c233b">
+  <link rel="stylesheet" href="{% static 'css/polar_ops.css' %}">
+</head>
+<body{% if active_station %} data-ws-station="{{ active_station.code }}"{% endif %}>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <button type="button" id="sidebar-toggle" class="menu-toggle" aria-label="Toggle Navigation">Menu</button>
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <polygon points="12,5 14.5,12 12,19 9.5,12" fill="#38bdf8" fill-opacity="0.35"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+        </svg>
+      </div>
+      <div>
+        <a href="{% url 'stations:dashboard' %}">POLAR OPS</a>
+        <div class="topbar-sub">Indian Antarctic Station Coordination · Maitri &amp; Bharati</div>
+      </div>
+    </div>
+
+    {% if user.is_authenticated %}
+    <div class="topbar-actions">
+      {% if accessible_stations|length > 1 %}
+      <form method="get" action="{% url 'stations:dashboard' %}" class="station-switcher">
+        <label for="global-station-select" class="skip-link">Select Station</label>
+        <select id="global-station-select" name="station" onchange="this.form.submit()">
+          {% for st in accessible_stations %}
+            <option value="{{ st.id }}" {% if active_station and active_station.id == st.id %}selected{% endif %}>
+              {{ st.name }} ({{ st.code }})
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+      {% elif active_station %}
+        <span class="pill-link">{{ active_station.name }} ({{ active_station.code }})</span>
+      {% endif %}
+
+      <a href="{% url 'accounts:notifications' %}" class="pill-link {% if unread_notifications_count %}pill-alert{% endif %}">
+        Alerts ({{ unread_notifications_count }})
+      </a>
+
+      <span id="network-status-pill" class="pill-link">Link: Online</span>
+
+      <span class="role-chip">{{ user.get_role_display }}</span>
+
+      {% if debug_demo_users %}
+      <form method="post" action="{% url 'accounts:demo_switch' %}" class="station-switcher" style="display:inline-flex; align-items:center; gap:4px;">
+        {% csrf_token %}
+        <label for="demo-role-switch" class="skip-link">Switch Demo Account</label>
+        <select id="demo-role-switch" name="username" onchange="this.form.submit()" title="Demo Quick Role Switcher (DEBUG only)">
+          {% for du in debug_demo_users %}
+            <option value="{{ du.username }}" {% if user.username == du.username %}selected{% endif %}>
+              Demo: {{ du.username }} ({{ du.get_role_display }})
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+
+      <a href="{% url 'accounts:profile' %}" class="pill-link" title="Timezone & Profile">
+        {{ user.username }} · {{ active_timezone }}
+      </a>
+
+      <form method="post" action="{% url 'accounts:logout' %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+  <div class="app-shell">
+    {% if user.is_authenticated %}
+    <nav id="polar-sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Overview</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'station_dashboard' %}active{% endif %}" href="{% url 'stations:dashboard' %}"><span class="nav-dot"></span>Command Center</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'station_map' %}active{% endif %}" href="{% url 'stations:station_map' %}"><span class="nav-dot"></span>Antarctic Map</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'simulator' %}active{% endif %}" href="{% url 'stations:simulator' %}"><span class="nav-dot"></span>Expedition Simulator</a>
+        <a class="nav-link {% if request.resolver_match.app_name == 'stations' and 'station_' in request.resolver_match.url_name and request.resolver_match.url_name != 'station_map' %}active{% endif %}" href="{% url 'stations:station_list' %}"><span class="nav-dot"></span>Stations</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'assistant' %}active{% endif %}" href="{% url 'stations:assistant' %}"><span class="nav-dot"></span>AI Ops Assistant</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Personnel &amp; Operations</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'roster_list' %}active{% endif %}" href="{% url 'personnel:roster_list' %}"><span class="nav-dot"></span>Personnel Roster</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'duty_list' %}active{% endif %}" href="{% url 'personnel:duty_list' %}"><span class="nav-dot"></span>Duty Assignments</a>
+        <a class="nav-link {% if request.resolver_match.app_name == 'operations' and 'task' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'operations:task_list' %}"><span class="nav-dot"></span>Tasks &amp; Maintenance</a>
+        <a class="nav-link {% if request.resolver_match.app_name == 'operations' and 'shift' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'operations:shift_log_list' %}"><span class="nav-dot"></span>Shift Logs</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'comms_log' %}active{% endif %}" href="{% url 'stations:comms_log' %}"><span class="nav-dot"></span>Communication Log</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Assets &amp; Logistics</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'asset_list' or request.resolver_match.url_name == 'asset_detail' %}active{% endif %}" href="{% url 'assets:asset_list' %}"><span class="nav-dot"></span>Equipment Register</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'predictive_list' %}active{% endif %}" href="{% url 'assets:predictive_list' %}"><span class="nav-dot"></span>AI Predictive Maint.</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'inspection_history' %}active{% endif %}" href="{% url 'assets:inspection_history' %}"><span class="nav-dot"></span>Inspection History</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'item_list' or request.resolver_match.url_name == 'item_detail' %}active{% endif %}" href="{% url 'inventory:item_list' %}"><span class="nav-dot"></span>Inventory &amp; Fuel</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'movement_list' %}active{% endif %}" href="{% url 'inventory:movement_list' %}"><span class="nav-dot"></span>Stock Movements</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'replenishment_list' %}active{% endif %}" href="{% url 'inventory:replenishment_list' %}"><span class="nav-dot"></span>Replenishment</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Safety &amp; Data</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'incident_list' or request.resolver_match.url_name == 'incident_detail' %}active{% endif %}" href="{% url 'incidents:incident_list' %}"><span class="nav-dot"></span>Incidents</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'alert_history' %}active{% endif %}" href="{% url 'incidents:alert_history' %}"><span class="nav-dot"></span>Alert History</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'telemetry_list' %}active{% endif %}" href="{% url 'telemetry:telemetry_list' %}"><span class="nav-dot"></span>Telemetry &amp; IoT</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'weather_forecast' %}active{% endif %}" href="{% url 'stations:weather_forecast' %}"><span class="nav-dot"></span>Weather Forecast</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'sync_queue' %}active{% endif %}" href="{% url 'telemetry:sync_queue' %}"><span class="nav-dot"></span>Offline PWA Sync</a>
+        <a class="nav-link {% if request.resolver_match.app_name == 'documents' %}active{% endif %}" href="{% url 'documents:document_list' %}"><span class="nav-dot"></span>Documents</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Analytics &amp; Reports</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}" href="{% url 'reports:analytics' %}"><span class="nav-dot"></span>Analytics &amp; Diagrams</a>
+        {% if 'view_reports' in user_caps %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'operational_summary' %}active{% endif %}" href="{% url 'reports:operational_summary' %}"><span class="nav-dot"></span>Operational Summary</a>
+        {% endif %}
+        {% if 'view_audit' in user_caps %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'audit_log' %}active{% endif %}" href="{% url 'reports:audit_log' %}"><span class="nav-dot"></span>Audit Log</a>
+        {% endif %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'api_docs' %}active{% endif %}" href="{% url 'stations:api_docs' %}"><span class="nav-dot"></span>REST API &amp; WS</a>
+      </div>
+
+      {% if 'manage_users' in user_caps or 'manage_settings' in user_caps %}
+      <div class="nav-group">
+        <div class="nav-group-title">Administration</div>
+        {% if 'manage_users' in user_caps %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}" href="{% url 'accounts:user_list' %}"><span class="nav-dot"></span>Users</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'role_matrix' %}active{% endif %}" href="{% url 'accounts:role_matrix' %}"><span class="nav-dot"></span>Roles &amp; Permissions</a>
+        {% endif %}
+        {% if 'manage_settings' in user_caps %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'system_settings' %}active{% endif %}" href="{% url 'accounts:system_settings' %}"><span class="nav-dot"></span>System Settings</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </nav>
+    {% endif %}
+
+    <div class="main-area">
+      <main id="main-content" class="content-wrap">
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}" role="status">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="footer-disclaimer">
+        <strong>Operational Disclaimer:</strong> POLAR OPS is an academic prototype for station coordination. All sample readings and personnel records are fictional.
+        Operational emergencies must follow official NCPOR station protocols and dedicated satellite/radio communications channels.
+      </footer>
+    </div>
+  </div>
+
+  {% if user.is_authenticated %}
+  <button type="button" id="ai-fab" class="ai-fab" aria-label="Open AI Operations Assistant">AI Ops Assistant</button>
+  <aside id="ai-drawer" class="ai-drawer" aria-label="AI Operations Assistant Drawer">
+    <div class="ai-drawer-head">
+      <span>POLAR OPS AI Assistant</span>
+      <button type="button" id="ai-drawer-close" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <div id="ai-drawer-body" class="ai-drawer-body">
+      <div class="page-subtitle" style="margin-bottom:8px;">Ask about tasks, low stock, fuel autonomy, incidents, or equipment health:</div>
+      <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" data-ai-prompt="How many tasks are pending?">Pending tasks</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-ai-prompt="Which inventory items are running low?">Low stock &amp; fuel</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-ai-prompt="Which equipment needs maintenance?">AI PdM check</button>
+      </div>
+    </div>
+    <form id="ai-drawer-form" class="ai-drawer-foot">
+      {% csrf_token %}
+      <input id="ai-drawer-input" type="text" class="form-control" placeholder="Ask a station question..." autocomplete="off">
+      <button type="submit" class="btn btn-primary btn-sm">Ask</button>
+    </form>
+  </aside>
+  {% endif %}
+
+  <script src="{% static 'js/polar_ops.js' %}"></script>
+  <script src="{% static 'js/offline_pwa.js' %}"></script>
+</body>
+</html>

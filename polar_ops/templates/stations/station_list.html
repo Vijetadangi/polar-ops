@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Stations Directory | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Indian Antarctic Research Stations</h1>
+    <p class="page-subtitle">Operational directory and status overview for Maitri and Bharati.</p>
+  </div>
+  {% if 'manage_stations' in user_caps %}
+  <div class="header-actions">
+    <a href="{% url 'stations:station_create' %}" class="btn btn-primary">+ Register Station</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Station</th>
+          <th>Region &amp; Coordinates</th>
+          <th>Status</th>
+          <th>Personnel</th>
+          <th>Open / Overdue Tasks</th>
+          <th>Low Stock</th>
+          <th>Open Incidents</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in station_rows %}
+        <tr>
+          <td><strong>{{ row.station.name }}</strong> ({{ row.station.code }})</td>
+          <td>
+            <div>{{ row.station.region }}</div>
+            <div class="page-subtitle">{{ row.station.coordinates }}</div>
+          </td>
+          <td>
+            <span class="badge {% if row.station.status == 'ONLINE' %}badge-ok{% elif row.station.status == 'LIMITED' or row.station.status == 'MAINTENANCE' %}badge-warn{% else %}badge-danger{% endif %}">
+              {{ row.station.get_status_display }}
+            </span>
+          </td>
+          <td>{{ row.personnel_count }}</td>
+          <td>
+            {{ row.open_tasks }}
+            {% if row.overdue_tasks %}<span class="badge badge-danger">{{ row.overdue_tasks }} overdue</span>{% endif %}
+          </td>
+          <td>
+            {% if row.low_stock %}
+              <span class="badge badge-warn">{{ row.low_stock }}</span>
+            {% else %}
+              0
+            {% endif %}
+          </td>
+          <td>{{ row.open_incidents }}</td>
+          <td>
+            <a href="{% url 'stations:station_dashboard' row.station.pk %}" class="btn btn-primary btn-sm">Dashboard</a>
+            <a href="{% url 'stations:station_detail' row.station.pk %}" class="btn btn-secondary btn-sm">Profile</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

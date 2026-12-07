@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Offline Sync Queue (PWA + IndexedDB) | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Offline-First PWA &amp; Synchronization Queue</h1>
+    <p class="page-subtitle">Stage records locally in browser IndexedDB when satellite connectivity drops, then synchronize idempotently without duplicates (FR-14).</p>
+  </div>
+  {% if 'submit_telemetry' in user_caps %}
+  <div class="header-actions">
+    <form method="post" action="{% url 'telemetry:stage_offline_demo' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary">+ Stage Server Queue Demo</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+{% if 'submit_telemetry' in user_caps %}
+<div class="card">
+  <div class="card-title">
+    <span>Local Browser IndexedDB Offline Queue (<span id="idb-pending-count">0</span> pending)</span>
+    <button type="button" id="idb-sync-btn" class="btn btn-primary btn-sm">Sync Browser Queue Now</button>
+  </div>
+  <form id="idb-offline-form" class="filter-bar" style="margin-bottom:12px;">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="idb-station">Station</label>
+      <select id="idb-station" class="form-control">
+        {% for st in accessible_stations %}
+          <option value="{{ st.id }}">{{ st.name }} ({{ st.code }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="idb-metric">Metric</label>
+      <select id="idb-metric" class="form-control">
+        <option value="CABIN_TEMP">Living Module Temp</option>
+        <option value="AMBIENT_TEMP">Ambient Temp</option>
+        <option value="GENERATOR_TEMP">Generator Temp</option>
+        <option value="POWER_LOAD">Power Load</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="idb-value">Value</label>
+      <input id="idb-value" type="number" step="0.1" value="19.8" class="form-control" required>
+    </div>
+    <div class="form-group">
+      <label for="idb-unit">Unit</label>
+      <input id="idb-unit" type="text" value="°C" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-secondary">Save Offline (IndexedDB)</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Client ID</th><th>Metric</th><th>Value</th><th>Observed At</th><th>Local State</th></tr></thead>
+      <tbody id="idb-pending-list">
+        <tr><td colspan="5">Checking local IndexedDB storage...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-title">Server Synchronization Ledger</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Client ID</th><th>Station</th><th>Entity</th><th>Payload Summary</th><th>Status</th><th>Synced At</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for item in sync_items %}
+        <tr>
+          <td><code>{{ item.client_generated_id }}</code></td>
+          <td>{{ item.station.code }}</td>
+          <td>{{ item.entity_type }}</td>
+          <td>{{ item.payload_summary }}</td>
+          <td>
+            <span class="badge {% if item.status == 'SYNCHRONIZED' %}badge-ok{% elif item.status == 'PENDING' %}badge-warn{% else %}badge-danger{% endif %}">
+              {{ item.get_status_display }}
+            </span>
+          </td>
+          <td>{% if item.synced_at %}{{ item.synced_at|date:"Y-m-d H:i" }} {{ active_timezone }}{% else %}—{% endif %}</td>
+          <td>
+            {% if item.status != 'SYNCHRONIZED' and 'submit_telemetry' in user_caps %}
+            <form method="post" action="{% url 'telemetry:retry_sync_item' item.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary btn-sm">Sync Now</button>
+            </form>
+            {% else %}
+              <span class="page-subtitle">Completed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">No staged synchronization records.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.asset_tag }} | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ asset.asset_tag }} — {{ asset.name }}</h1>
+    <p class="page-subtitle">{{ asset.station.name }} · {{ asset.get_category_display }} · {{ asset.location }}</p>
+  </div>
+  <div class="header-actions">
+    {% if 'inspect_assets' in user_caps %}
+      <a href="{% url 'assets:inspection_create' asset.pk %}" class="btn btn-primary">+ Record Inspection</a>
+    {% endif %}
+    {% if 'manage_assets' in user_caps %}
+      <a href="{% url 'assets:asset_edit' asset.pk %}" class="btn btn-secondary">Edit Asset</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <table>
+    <tbody>
+      <tr><th style="width:200px;">Condition</th><td><span class="badge {% if asset.condition == 'OPERATIONAL' %}badge-ok{% elif asset.condition == 'DEGRADED' %}badge-warn{% else %}badge-danger{% endif %}">{{ asset.get_condition_display }}</span></td></tr>
+      <tr><th>Serial Number</th><td>{{ asset.serial_number|default:"—" }}</td></tr>
+      <tr><th>Last Inspected</th><td>{% if asset.last_inspected_at %}{{ asset.last_inspected_at|date:"Y-m-d H:i" }} {{ active_timezone }}{% else %}Never{% endif %}</td></tr>
+      <tr><th>Next Inspection Due</th><td>{{ asset.next_inspection_due|default:"—" }}</td></tr>
+      <tr><th>Notes</th><td>{{ asset.notes|default:"—" }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">Inspection History</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date ({{ active_timezone }})</th><th>Inspector</th><th>Condition</th><th>Findings</th><th>Action Taken</th></tr></thead>
+      <tbody>
+        {% for i in inspections %}
+        <tr>
+          <td>{{ i.inspected_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ i.inspector.username }}</td>
+          <td>{{ i.get_condition_observed_display }}</td>
+          <td>{{ i.findings }}</td>
+          <td>{{ i.action_taken|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No inspections logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

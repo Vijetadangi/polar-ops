@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ incident.tracking_id }} | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ incident.tracking_id }} — {{ incident.get_category_display }}</h1>
+    <p class="page-subtitle">{{ incident.station.name }} · Reported by {{ incident.reported_by.username }} on {{ incident.reported_at|date:"Y-m-d H:i" }} {{ active_timezone }}</p>
+  </div>
+  <div class="header-actions"><a href="{% url 'incidents:incident_list' %}" class="btn btn-secondary">Back to Incidents</a></div>
+</div>
+
+<div class="card">
+  <table>
+    <tbody>
+      <tr><th style="width:200px;">Severity</th><td><span class="badge {% if incident.severity == 'CRITICAL' or incident.severity == 'HIGH' %}badge-danger{% elif incident.severity == 'MEDIUM' %}badge-warn{% else %}badge-neutral{% endif %}">{{ incident.get_severity_display }}</span></td></tr>
+      <tr><th>Status &amp; Escalation</th><td>{{ incident.get_status_display }} · {{ incident.get_escalation_level_display }}</td></tr>
+      <tr><th>Location</th><td>{{ incident.location|default:"—" }}</td></tr>
+      <tr><th>Assigned Owner</th><td>{{ incident.assigned_owner|default:"Unassigned" }}</td></tr>
+      <tr><th>Description</th><td>{{ incident.description|linebreaksbr }}</td></tr>
+      <tr><th>Resolved At</th><td>{% if incident.resolved_at %}{{ incident.resolved_at|date:"Y-m-d H:i" }} {{ active_timezone }}{% else %}—{% endif %}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">Appended Updates &amp; Corrections (Immutable Log)</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Timestamp ({{ active_timezone }})</th><th>Author</th><th>Status</th><th>Correction?</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for u in updates %}
+        <tr>
+          <td>{{ u.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ u.author.username }}</td>
+          <td>{{ u.get_status_after_display }}</td>
+          <td>{% if u.is_correction %}<span class="badge badge-warn">Correction</span>{% else %}Update{% endif %}</td>
+          <td>{{ u.note|linebreaksbr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if 'manage_incidents' in user_caps %}
+<div class="card">
+  <div class="card-title">Append Update / Resolution</div>
+  <form method="post" action="{% url 'incidents:incident_update' incident.pk %}">
+    {% csrf_token %}
+    {% with form=update_form %}
+      {% include "includes/form_fields.html" %}
+    {% endwith %}
+    <button type="submit" class="btn btn-primary">Append Update</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

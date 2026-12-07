@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Inspection History | POLAR OPS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Asset Inspection History</h1></div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date ({{ active_timezone }})</th><th>Station</th><th>Asset</th><th>Inspector</th><th>Condition</th><th>Findings</th></tr></thead>
+      <tbody>
+        {% for i in inspections %}
+        <tr>
+          <td>{{ i.inspected_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ i.asset.station.code }}</td>
+          <td><a href="{% url 'assets:asset_detail' i.asset.pk %}">{{ i.asset.asset_tag }}</a></td>
+          <td>{{ i.inspector.username }}</td>
+          <td>{{ i.get_condition_observed_display }}</td>
+          <td>{{ i.findings }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No inspections recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
