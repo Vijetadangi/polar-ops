@@ -2,6 +2,7 @@ services:
   - type: web
     name: polar-ops-web
     runtime: python
+    plan: free
     rootDir: polar_ops
     buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput"
     startCommand: "python manage.py migrate --noinput && python manage.py seed_polar_ops && daphne -b 0.0.0.0 -p $PORT config.asgi:application"
